@@ -36,3 +36,9 @@ export const fontSize: Record<
   title: ['20px', { lineHeight: '28px' }],
   heading: ['28px', { lineHeight: '36px' }],
 };
+
+// Banner gradient, from the yellow side to the dark side.
+export const gradientColors = [colors.primary, colors.secondary] as const;
+
+// Window width in px from which the home screen lays out side by side.
+export const wideBreakpoint = 768;
