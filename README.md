@@ -15,3 +15,6 @@ This is a bare skeleton for now, frontend only, with no product features yet.
 | `npm run typecheck` | Check types |
 | `npm test` | Run the tests |
 | `npm run build` | Build the web version into `dist/` |
+| `npm run test:workflow` | Test the ticket workflow scripts |
+
+Work is planned as GitHub issues and built into pull requests by agents. See [the ticket workflow](docs/ticket-workflow.md).

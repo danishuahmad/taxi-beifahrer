@@ -1,0 +1,85 @@
+name: Ticket build
+
+on:
+  issues:
+    types: [labeled]
+
+permissions: {}
+
+jobs:
+  # Anyone can open an issue in a public repository, so this runs first and without secrets.
+  gate:
+    if: github.event.label.name == 'approved'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      allowed: ${{ steps.check.outputs.allowed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: check
+        env:
+          AUTHOR: ${{ github.event.issue.user.login }}
+          SENDER: ${{ github.event.sender.login }}
+          RUNNER_USER: ${{ github.triggering_actor }}
+        run: |
+          allowed=$(jq -r --arg a "$AUTHOR" --arg b "$SENDER" --arg c "$RUNNER_USER" \
+            'map(ascii_downcase) as $list | [$a, $b, $c] | all(ascii_downcase as $u | $list | index($u) != null)' \
+            .github/ticket-allowed-users.json)
+          echo "allowed=$allowed" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: gate
+    if: needs.gate.outputs.allowed == 'true'
+    runs-on: ubuntu-latest
+    # The Claude app's token expires after an hour.
+    timeout-minutes: 50
+    concurrency:
+      group: ticket-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: read
+      id-token: write # lets the action sign in as the Claude GitHub App, which pushes and opens the pull request
+    env:
+      CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1'
+      CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: /ticket-build ${{ github.event.issue.number }}
+          claude_args: |
+            --permission-mode acceptEdits
+            --allowedTools "Agent,Read,Glob,Grep,Edit,Write,Bash(node .claude/scripts/ticket.mjs *),Bash(npm run *),Bash(npm test *),Bash(npx expo install *),Bash(npx jest *),Bash(npx tsc *),Bash(npx eslint *),Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git add *),Bash(git restore --staged *),Bash(git commit *),Bash(git push -u origin ticket-*),Bash(gh pr create *),Bash(gh pr edit *),Bash(gh pr view *),Bash(gh pr list *)"
+      - name: Confirm the result
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .claude/scripts/ticket.mjs outcome ${{ github.event.issue.number }} build
+
+  report-failure:
+    needs: [gate, build]
+    if: always() && (needs.build.result == 'failure' || needs.build.result == 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: gh issue comment "$NUMBER" --body "The build run did not finish. See $RUN_URL. To try again, remove the label approved and add it back."

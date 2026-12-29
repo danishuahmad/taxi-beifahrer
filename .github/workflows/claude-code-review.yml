@@ -12,6 +12,8 @@ on:
 
 jobs:
   claude-review:
+    # The ticket workflow already reviews its own branches, and this action refuses pull requests opened by a bot.
+    if: ${{ !startsWith(github.head_ref, 'ticket-') }}
     # Optional: Filter by PR author
     # if: |
     #   github.event.pull_request.user.login == 'external-contributor' ||
