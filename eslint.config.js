@@ -23,14 +23,14 @@ module.exports = defineConfig([
       'sonarjs/no-duplicate-string': 'error',
       'sonarjs/no-unused-vars': 'error',
       'sonarjs/unused-import': 'error',
+      'sonarjs/no-dead-store': 'error',
+      'sonarjs/no-unused-collection': 'error',
       // Noise for this project: jest globals, CommonJS config files, Prettier style.
       'sonarjs/file-header': 'off',
       'sonarjs/no-empty-test-file': 'off',
       'sonarjs/no-reference-error': 'off',
       'sonarjs/no-require-or-define': 'off',
       'sonarjs/arrow-function-convention': 'off',
-      'sonarjs/no-dead-store': 'error',
-      'sonarjs/no-unused-collection': 'error',
     },
   },
   // Must stay last: switches off ESLint rules that clash with Prettier.

@@ -37,11 +37,17 @@ export function findMissingTests(root: string): MissingTest[] {
   return listComponents(root, '')
     .map((component) => ({
       component,
-      expectedTest: join('__tests__', `${basename(component, '.tsx')}-test.tsx`),
+      expectedTest: join(
+        '__tests__',
+        `${basename(component, '.tsx')}-test.tsx`,
+      ),
     }))
     .filter(({ expectedTest }) => !existsSync(join(root, expectedTest)));
 }
 
-export function describeMissingTest({ component, expectedTest }: MissingTest): string {
+export function describeMissingTest({
+  component,
+  expectedTest,
+}: MissingTest): string {
   return `${component} has no test file. Add ${expectedTest}.`;
 }

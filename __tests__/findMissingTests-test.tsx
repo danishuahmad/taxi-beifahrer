@@ -2,7 +2,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { describeMissingTest, findMissingTests } from '../tools/findMissingTests';
+import {
+  describeMissingTest,
+  findMissingTests,
+} from '../tools/findMissingTests';
 
 describe('findMissingTests', () => {
   let root: string;
@@ -30,7 +33,9 @@ describe('findMissingTests', () => {
 
     expect(missing).toHaveLength(1);
     expect(missing[0].component).toBe(path.join('components', 'Untested.tsx'));
-    expect(missing[0].expectedTest).toBe(path.join('__tests__', 'Untested-test.tsx'));
+    expect(missing[0].expectedTest).toBe(
+      path.join('__tests__', 'Untested-test.tsx'),
+    );
     expect(describeMissingTest(missing[0])).toContain('Untested.tsx');
     expect(describeMissingTest(missing[0])).toContain('Untested-test.tsx');
   });
