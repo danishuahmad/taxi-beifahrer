@@ -33,3 +33,5 @@ feat: add map
 ```
 
 Work is planned as GitHub issues and built into pull requests by agents. See [the ticket workflow](docs/ticket-workflow.md).
+
+How to write tests: see [the testing guide](docs/testing.md).
