@@ -205,6 +205,17 @@ const commands = {
     } else {
       git('switch', '--quiet', '--no-track', '-c', branch, remote ? `origin/${branch}` : 'origin/main');
     }
+    // Earlier work may be behind main. Without main's changes, the checks here could pass and still fail on the pull request.
+    if (!succeeds('git', ['merge', '--quiet', '--no-edit', 'origin/main'])) {
+      succeeds('git', ['merge', '--abort']);
+      const conflict = `The earlier work on \`${branch}\` conflicts with main.`;
+      block(issue, conflict, `Merge main into \`${branch}\` and solve the conflicts, then add \`approved\` again.`);
+      throw new Stop(`Blocked before any code: ${conflict}`);
+    }
+    // The packages were installed from main, and the branch may need others.
+    if (!succeeds('git', ['diff', '--quiet', 'origin/main', 'HEAD', '--', 'package-lock.json'])) {
+      run('npm', ['ci', '--no-audit', '--no-fund'], { stdio: 'ignore' });
+    }
     setLabels(issue, { remove: ['blocked', 'spec-ready', 'needs-answers'] });
     save('title.txt', `${issue.title}\n`);
     save('spec.md', `${buildScope(spec)}\n${spec}\n`);
