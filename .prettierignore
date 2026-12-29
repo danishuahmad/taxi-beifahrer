@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.expo/
+coverage/
+package-lock.json
+docs/specs/
+.ticket/
+.claude/
+.github/
