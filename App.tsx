@@ -1,20 +1,19 @@
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+
+import { Card } from './components/Card';
+import { FontGate } from './components/FontGate';
+import { Screen } from './components/Screen';
+import { Text } from './components/Text';
 
 export default function App() {
   return (
-    <View style={styles.container}>
-      <Text>Taxi Beifahrer</Text>
-      <StatusBar style="auto" />
-    </View>
+    <FontGate>
+      <Screen>
+        <Card>
+          <Text variant="heading">Taxi Beifahrer</Text>
+        </Card>
+        <StatusBar style="auto" />
+      </Screen>
+    </FontGate>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
