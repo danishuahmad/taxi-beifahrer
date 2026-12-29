@@ -1,0 +1,90 @@
+name: Ticket spec
+
+on:
+  issues:
+    types: [opened, labeled]
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  # Anyone can open an issue in a public repository, so this runs first and without secrets.
+  gate:
+    if: >-
+      (github.event_name == 'issues' && github.event.action == 'opened' &&
+        !contains(github.event.issue.labels.*.name, 'needs-spec')) ||
+      (github.event_name == 'issues' && github.event.label.name == 'needs-spec') ||
+      (github.event_name == 'issue_comment' && !github.event.issue.pull_request &&
+        github.event.issue.state == 'open' &&
+        (contains(github.event.issue.labels.*.name, 'needs-answers') ||
+          contains(github.event.issue.labels.*.name, 'blocked')) &&
+        !contains(github.event.comment.body, '<!-- ticket-workflow -->'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      allowed: ${{ steps.check.outputs.allowed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: check
+        env:
+          AUTHOR: ${{ github.event.issue.user.login }}
+          SENDER: ${{ github.event.sender.login }}
+          RUNNER_USER: ${{ github.triggering_actor }}
+        run: |
+          allowed=$(jq -r --arg a "$AUTHOR" --arg b "$SENDER" --arg c "$RUNNER_USER" \
+            'map(ascii_downcase) as $list | [$a, $b, $c] | all(ascii_downcase as $u | $list | index($u) != null)' \
+            .github/ticket-allowed-users.json)
+          echo "allowed=$allowed" >> "$GITHUB_OUTPUT"
+
+  spec:
+    needs: gate
+    if: needs.gate.outputs.allowed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: ticket-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+    env:
+      CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1'
+      CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # Uses the workflow's own token, which can't write code, instead of the Claude app's.
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: /ticket-spec ${{ github.event.issue.number }}
+          claude_args: |
+            --permission-mode acceptEdits
+            --allowedTools "Agent,Read,Glob,Grep,Write,Bash(node .claude/scripts/ticket.mjs *)"
+      - name: Confirm the result
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .claude/scripts/ticket.mjs outcome ${{ github.event.issue.number }} spec
+
+  report-failure:
+    needs: [gate, spec]
+    if: always() && (needs.spec.result == 'failure' || needs.spec.result == 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: gh issue comment "$NUMBER" --body "The spec run did not finish. See $RUN_URL. Add the label needs-spec to try again."
