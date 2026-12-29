@@ -46,7 +46,6 @@ jobs:
       id-token: write # lets the action sign in as the Claude GitHub App, which pushes and opens the pull request
     env:
       CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1'
-      CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'
     steps:
       - uses: actions/checkout@v7
         with:
@@ -57,7 +56,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - uses: anthropics/claude-code-action@v1
+      - id: claude
+        uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: /ticket-build ${{ github.event.issue.number }}
@@ -68,6 +68,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node .claude/scripts/ticket.mjs outcome ${{ github.event.issue.number }} build
+      # Claude's output is hidden by default. Its last message says why a run stopped.
+      - name: Show Claude's last message
+        if: failure()
+        env:
+          LOG: ${{ steps.claude.outputs.execution_file }}
+        run: if [ -f "$LOG" ]; then jq -r 'flatten | map(select(.type == "result")) | last | .result // "No message"' "$LOG"; fi
 
   report-failure:
     needs: [gate, build]
