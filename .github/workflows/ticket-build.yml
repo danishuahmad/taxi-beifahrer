@@ -51,6 +51,8 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+          # Otherwise git keeps using this job's read-only token, not the Claude app's, and the push is refused.
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -63,7 +65,7 @@ jobs:
           prompt: /ticket-build ${{ github.event.issue.number }}
           claude_args: |
             --permission-mode acceptEdits
-            --allowedTools "Agent,Read,Glob,Grep,Edit,Write,Bash(node .claude/scripts/ticket.mjs *),Bash(npm run *),Bash(npm test *),Bash(npx expo install *),Bash(npx jest *),Bash(npx tsc *),Bash(npx eslint *),Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git add *),Bash(git restore --staged *),Bash(git commit *),Bash(git push -u origin ticket-*),Bash(gh pr create *),Bash(gh pr edit *),Bash(gh pr view *),Bash(gh pr list *)"
+            --allowedTools "Agent,Read,Glob,Grep,Edit,Write,Bash(node .claude/scripts/ticket.mjs *),Bash(npm run *),Bash(npm test *),Bash(npm install *),Bash(npm uninstall *),Bash(npm ls *),Bash(npm view *),Bash(npx --no-install *),Bash(npx expo install *),Bash(npx jest *),Bash(npx tsc *),Bash(npx eslint *),Bash(npx prettier *),Bash(npx husky *),Bash(npx lint-staged *),Bash(npx commitlint *),Bash(git status *),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git add *),Bash(git restore --staged *),Bash(git commit *),Bash(git push -u origin ticket-*),Bash(gh pr create *),Bash(gh pr edit *),Bash(gh pr view *),Bash(gh pr list *)"
       - name: Confirm the result
         env:
           GH_TOKEN: ${{ github.token }}

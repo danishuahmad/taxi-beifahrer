@@ -7,7 +7,8 @@ An app that shows taxi drivers which areas are likely to be most profitable. One
 - `npm ci`: install
 - `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`: the checks, which must all pass
 - `npm run test:workflow`: tests for the scripts in `.claude/scripts/`
-- `npx expo install <package>`: add a dependency in the version that fits this Expo SDK
+- `npx expo install <package>`: add a package the app uses, in the version that fits this Expo SDK
+- `npm install --save-dev <package>`: add a development tool
 
 ## Conventions
 
