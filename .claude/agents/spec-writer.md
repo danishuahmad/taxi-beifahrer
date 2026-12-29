@@ -51,4 +51,4 @@ The Todo is what the person ticks to approve the work:
 - Otherwise, list what will be built, one item per line, all unticked. The person may tick only some, so each item must be useful and buildable without the ones after it.
 - End every item with its acceptance criteria in brackets. Each criterion belongs to exactly one item.
 - Don't list testing, review or the pull request. Those always happen.
-- Agents can't edit `.claude/`, `.github/` or CLAUDE.md. If the ticket needs that, put it under "Out of scope" and say a person has to do it.
+- Agents can't edit `.claude/`, `.github/` or CLAUDE.md. Claude Code also refuses them `.husky/`, `.vscode/`, `.idea/`, `.devcontainer/`, `.npmrc`, `.mcp.json` and `.pre-commit-config.yaml`. If the ticket needs a change there, put it under "Out of scope", give the exact file content, and say a person has to add it. If that file is already in the repository, it is done.

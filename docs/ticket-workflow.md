@@ -14,7 +14,7 @@ You can run the same stages by hand in Claude Code with `/ticket-spec <number>` 
 ## Good to know
 
 - **Changing a finished spec:** edit the description or write a comment, then add `needs-spec`. This removes `approved` and the ticks, so you approve again.
-- **After `blocked`:** answer in a comment. The spec is updated, you approve again, and the build continues on the same branch.
+- **After `blocked`:** answer in a comment. The spec is updated, you approve again, and the build continues on the same branch, after merging main into it.
 - **Feature specs:** each feature's spec is saved in `docs/specs/` as part of its pull request. `CLAUDE.md` tells every agent to read it before changing that feature.
 - **`@claude`** works on pull requests, for example to ask for a change during your review. It doesn't work on issues, because that would skip your approval.
 - **Keep tickets small.** A build stops after 50 minutes, because the GitHub access it uses expires after an hour.
