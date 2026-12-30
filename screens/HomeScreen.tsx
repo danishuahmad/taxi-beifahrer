@@ -1,7 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Pressable,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
@@ -14,17 +15,62 @@ import { SearchField } from '../components/SearchField';
 import { Skyline } from '../components/Skyline';
 import { TaxiSign } from '../components/TaxiSign';
 import { Text } from '../components/Text';
+import { getBerlinZipCodes, type ZipCode } from '../services/dummyApi';
 import {
   gradientColors,
   gradientLocations,
   wideBreakpoint,
 } from '../theme/theme';
 
+function optionLabel({ zip, area, city }: ZipCode) {
+  return `${zip} - ${area} ${city}`;
+}
+
 export function HomeScreen() {
   const { width } = useWindowDimensions();
   const router = useRouter();
-  const [query, setQuery] = useState('');
+  const [text, setText] = useState('');
+  const [chosen, setChosen] = useState<ZipCode | null>(null);
+  const [open, setOpen] = useState(true);
+  const [options, setOptions] = useState<ZipCode[]>([]);
+  const [status, setStatus] = useState<'loading' | 'error' | 'ready'>(
+    'loading',
+  );
+  const latestRequest = useRef(0);
   const isWide = width >= wideBreakpoint;
+
+  // Only the newest request may set the state.
+  const load = useCallback(() => {
+    latestRequest.current += 1;
+    const request = latestRequest.current;
+    getBerlinZipCodes().then(
+      (list) => {
+        if (request !== latestRequest.current) return;
+        setOptions(list);
+        setStatus('ready');
+      },
+      () => {
+        if (request !== latestRequest.current) return;
+        setStatus('error');
+      },
+    );
+  }, []);
+
+  useEffect(() => {
+    load();
+    return () => {
+      latestRequest.current += 1;
+    };
+  }, [load]);
+
+  const term = text.trim().toLowerCase();
+  const matches = options.filter(
+    (option) =>
+      term === '' ||
+      option.zip.includes(term) ||
+      option.area.toLowerCase().includes(term) ||
+      optionLabel(option).toLowerCase().includes(term),
+  );
 
   return (
     <View className="w-full flex-1 bg-ivoryLight">
@@ -57,19 +103,73 @@ export function HomeScreen() {
           <Card className={`gap-3 shadow-2xl ${isWide ? 'w-2/5' : 'w-full'}`}>
             <SearchField
               label="Search a city or area"
-              value={query}
-              onChangeText={setQuery}
+              value={text}
+              onChangeText={(next) => {
+                setText(next);
+                setChosen(null);
+                setOpen(true);
+              }}
+              onFocus={() => setOpen(true)}
             />
+            {open ? (
+              <View className="rounded-2xl border-2 border-umber/10 bg-surface">
+                {status === 'loading' ? (
+                  <Text variant="small" className="p-4">
+                    Loading zip codes...
+                  </Text>
+                ) : null}
+                {status === 'error' ? (
+                  <View className="items-start gap-3 p-4">
+                    <Text variant="small">Could not load zip codes.</Text>
+                    <Button
+                      label="Try again"
+                      onPress={() => {
+                        setStatus('loading');
+                        load();
+                      }}
+                    />
+                  </View>
+                ) : null}
+                {status === 'ready' && matches.length === 0 ? (
+                  <Text variant="small" className="p-4">
+                    No zip codes found
+                  </Text>
+                ) : null}
+                {status === 'ready' && matches.length > 0 ? (
+                  <ScrollView
+                    className="max-h-64"
+                    nestedScrollEnabled
+                    keyboardShouldPersistTaps="handled"
+                  >
+                    {matches.map((option) => {
+                      const label = optionLabel(option);
+                      return (
+                        <Pressable
+                          key={option.zip}
+                          accessibilityRole="button"
+                          accessibilityLabel={label}
+                          onPress={() => {
+                            setText(label);
+                            setChosen(option);
+                            setOpen(false);
+                          }}
+                          className="min-h-12 justify-center px-4 py-3 active:bg-umber/5"
+                        >
+                          <Text>{label}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </ScrollView>
+                ) : null}
+              </View>
+            ) : null}
             <Button
               label="Search"
               accessibilityLabel="Search"
+              disabled={chosen === null}
               onPress={() => {
-                const text = query.trim();
-                router.push(
-                  text === ''
-                    ? '/results'
-                    : `/results?q=${encodeURIComponent(text)}`,
-                );
+                if (chosen === null) return;
+                router.push(`/results?q=${encodeURIComponent(chosen.zip)}`);
               }}
               className="mx-1"
             />
