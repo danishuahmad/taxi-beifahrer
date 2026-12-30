@@ -6,16 +6,24 @@ import * as ReactNative from 'react-native';
 
 import { ResultsScreen } from '../screens/ResultsScreen';
 import { getBerlinRows } from '../services/dummyApi';
-import { colors } from '../theme/theme';
 
 const mockParams: { q?: string | string[] } = {};
+const mockRouter = {
+  back: jest.fn(),
+  replace: jest.fn(),
+  setParams: jest.fn(),
+  canGoBack: jest.fn(),
+};
 jest.mock('expo-router', () => ({
+  useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
 }));
 jest.mock('../services/dummyApi', () => ({ getBerlinRows: jest.fn() }));
 
 const HAUPTBAHNHOF = 'Berlin Hauptbahnhof';
 const MAP_LABEL = 'Map of Berlin';
+const BEST_PICK = 'Best pick';
+const LIST_TITLE = 'Busiest first';
 const LOADING = 'Loading areas...';
 
 const mockGet = jest.mocked(getBerlinRows);
@@ -29,13 +37,6 @@ function setWidth(width: number) {
   jest
     .spyOn(ReactNative.Dimensions, 'get')
     .mockReturnValue({ width, height: 800, scale: 1, fontScale: 1 });
-}
-
-// A filled zip has a processed colour as its fill; an unfilled one has none.
-function fillOf(zip: string): number | null {
-  const fill = screen.getByTestId(`zip-${zip}`).props.fill as
-    { payload?: number } | null | undefined;
-  return fill?.payload ?? null;
 }
 
 function fixedRows(query?: string) {
@@ -97,9 +98,7 @@ describe('<ResultsScreen />', () => {
       expect(String(layout.props.className)).not.toMatch(/\bflex-col\b/);
       const json = JSON.stringify(screen.toJSON());
       expect(json.indexOf(MAP_LABEL)).toBeGreaterThan(-1);
-      expect(json.indexOf(MAP_LABEL)).toBeLessThan(
-        json.indexOf('Events Nearby'),
-      );
+      expect(json.indexOf(MAP_LABEL)).toBeLessThan(json.indexOf(LIST_TITLE));
       await unmount();
     }
   });
@@ -113,30 +112,47 @@ describe('<ResultsScreen />', () => {
       expect(String(layout.props.className)).toMatch(/\bflex-col\b/);
       expect(String(layout.props.className)).not.toMatch(/\bflex-row\b/);
       const json = JSON.stringify(screen.toJSON());
-      expect(json.indexOf(MAP_LABEL)).toBeLessThan(
-        json.indexOf('Events Nearby'),
-      );
+      expect(json.indexOf(MAP_LABEL)).toBeLessThan(json.indexOf(LIST_TITLE));
       await unmount();
     }
   });
 
-  test('AC6: the list starts at the current hour and shows 6 slots', async () => {
+  test('lists the areas of the current hour once, with the best pick', async () => {
     await render(<ResultsScreen />);
-    await screen.findAllByText('Mitte');
-    expect(screen.getAllByText(/Events Nearby/)).toHaveLength(12);
-    expect(screen.getAllByText('10:00 - 11:00').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('15:00 - 16:00').length).toBeGreaterThan(0);
-    expect(screen.queryByText('16:00 - 17:00')).toBeNull();
+    expect(await screen.findByText('10:00 to 11:00')).toBeTruthy();
+    expect(screen.getByText(BEST_PICK)).toBeTruthy();
+    expect(screen.getByText('6 events, 10117')).toBeTruthy();
+    expect(screen.getByText('1 event, 10557')).toBeTruthy();
+    expect(screen.getAllByTestId(/^pin-\d+$/)).toHaveLength(2);
   });
 
-  test('AC7: the map colours zips by their busyness in the first listed slot', async () => {
+  test('choosing another hour shows the areas of that hour', async () => {
     await render(<ResultsScreen />);
-    await screen.findAllByText('Mitte');
-    // Mitte is Very Busy in the first slot, Hauptbahnhof is Quiet. Later
-    // slots differ (Mitte is Busy), so only the first slot gives these colours.
-    expect(fillOf('10117')).toBe(ReactNative.processColor(colors.error));
-    expect(fillOf('10557')).toBe(ReactNative.processColor(colors.success));
-    expect(fillOf('10405')).toBeNull();
+    await fireEvent.press(await screen.findByRole('button', { name: '11:00' }));
+    expect(screen.getByText('11:00 to 12:00')).toBeTruthy();
+    expect(screen.getByText('3 events, 10117')).toBeTruthy();
+    expect(screen.queryByText('6 events, 10117')).toBeNull();
+  });
+
+  test('a single area shows its next hours and the best one', async () => {
+    mockParams.q = 'mitte';
+    await render(<ResultsScreen />);
+    expect(await screen.findByRole('header', { name: 'Mitte' })).toBeTruthy();
+    expect(screen.getByText('10117 Berlin. Very busy now.')).toBeTruthy();
+    expect(screen.getByText('Be there at')).toBeTruthy();
+    expect(screen.getByText('10:00')).toBeTruthy();
+    expect(screen.getByText('15:00 to 16:00')).toBeTruthy();
+    expect(screen.getAllByTestId(/^pin-\d+$/)).toHaveLength(1);
+  });
+
+  test('a new query shows the loading state, not the old areas', async () => {
+    const { rerender } = await render(<ResultsScreen />);
+    await screen.findByText(BEST_PICK);
+    mockGet.mockImplementation(() => new Promise(() => {}));
+    mockParams.q = 'mitte';
+    await rerender(<ResultsScreen />);
+    expect(screen.getByText(LOADING)).toBeTruthy();
+    expect(screen.queryByText(BEST_PICK)).toBeNull();
   });
 
   test('AC9: a query keeps only matching areas, ignoring case', async () => {
@@ -168,7 +184,7 @@ describe('<ResultsScreen />', () => {
     mockGet.mockImplementation(() => new Promise(() => {}));
     await render(<ResultsScreen />);
     expect(screen.getByText(LOADING)).toBeTruthy();
-    expect(screen.queryByText(/Events Nearby/)).toBeNull();
+    expect(screen.queryByText(LIST_TITLE)).toBeNull();
     expect(screen.queryByLabelText(MAP_LABEL)).toBeNull();
   });
 
@@ -194,7 +210,7 @@ describe('<ResultsScreen />', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
     expect(screen.queryByLabelText(MAP_LABEL)).toBeNull();
     expect(screen.queryByTestId('berlin-map')).toBeNull();
-    expect(screen.queryByText(/Events Nearby/)).toBeNull();
+    expect(screen.queryByText(LIST_TITLE)).toBeNull();
   });
 
   test('AC11: pressing "Try again" loads the data again', async () => {
@@ -221,15 +237,13 @@ describe('<ResultsScreen />', () => {
     expect(mockGet).toHaveBeenCalledTimes(2);
   });
 
-  test('AC12: no match shows "No areas found" and an uncoloured map', async () => {
+  test('AC12: no match shows "No areas found" and a map without pins', async () => {
     mockParams.q = 'zzzz-nothing';
     await render(<ResultsScreen />);
     expect(await screen.findByText('No areas found')).toBeTruthy();
     expect(screen.getByLabelText(MAP_LABEL)).toBeTruthy();
-    for (const zip of ['10557', '10117', '10405', '10243', '10585']) {
-      expect(fillOf(zip)).toBeNull();
-    }
-    expect(screen.queryByText(/Events Nearby/)).toBeNull();
+    expect(screen.queryAllByTestId(/^pin-/)).toHaveLength(0);
+    expect(screen.queryByText(LIST_TITLE)).toBeNull();
   });
 
   test('AC15: no hex colours or inline font size, spacing or radius values', () => {

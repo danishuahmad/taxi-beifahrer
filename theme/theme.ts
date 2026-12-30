@@ -18,6 +18,11 @@ export const colors = {
   // The city and the road.
   asphalt: '#1C1917',
   umber: '#57483A',
+  sand: '#D9BE94',
+  // The street map.
+  mapLand: '#F1E6D2',
+  mapPark: '#DCE0BE',
+  mapWater: '#B9D3DA',
 };
 
 // Loaded Outfit weights. Names match the keys passed to useFonts.
@@ -38,16 +43,32 @@ export const fontFamily = {
 type FontSize = [string, { lineHeight: string }];
 
 export const fontSize: Record<
-  'caption' | 'body' | 'title' | 'heading' | 'hero' | 'heroWide',
+  | 'caption'
+  | 'small'
+  | 'body'
+  | 'title'
+  | 'subheading'
+  | 'heading'
+  | 'page'
+  | 'pageWide'
+  | 'hero'
+  | 'heroWide',
   FontSize
 > = {
   caption: ['12px', { lineHeight: '16px' }],
+  small: ['14px', { lineHeight: '20px' }],
   body: ['16px', { lineHeight: '24px' }],
   title: ['20px', { lineHeight: '28px' }],
+  subheading: ['24px', { lineHeight: '28px' }],
   heading: ['28px', { lineHeight: '36px' }],
+  page: ['34px', { lineHeight: '38px' }],
+  pageWide: ['48px', { lineHeight: '52px' }],
   hero: ['40px', { lineHeight: '44px' }],
   heroWide: ['60px', { lineHeight: '64px' }],
 };
+
+// Text on the street map, in map units, so it grows with the map.
+export const mapTextSize = { name: 12, count: 14 };
 
 // Banner gradient, from pale ivory at the top to taxi yellow on the horizon.
 export const gradientColors = [
@@ -61,6 +82,13 @@ export const gradientColors = [
 // Where each gradient colour sits, from 0 (top) to 1 (bottom). The yellow stays
 // near the bottom, behind the city.
 export const gradientLocations = [0, 0.42, 0.68, 0.84, 1] as const;
+
+// The calmer background of the pages behind the home page: only the ivory part.
+export const pageGradientColors = [
+  colors.ivoryLight,
+  colors.ivorySoft,
+  colors.ivory,
+] as const;
 
 // Window width in px from which the home screen lays out side by side.
 export const wideBreakpoint = 768;

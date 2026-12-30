@@ -44,12 +44,30 @@ describe('app/results.tsx', () => {
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Search' }));
     expect(
-      await screen.findByRole('header', { name: RESULTS_HEADING }),
+      await screen.findByRole('header', { name: 'Schöneberg' }),
     ).toBeTruthy();
     expect(screen).toHavePathname('/results');
     expect(screen).toHaveSearchParams({ q: 'schöneberg' });
-    expect(await screen.findAllByText('Schöneberg')).not.toHaveLength(0);
-    expect(screen.queryByText('Neukölln')).toBeNull();
+  });
+
+  test('a new search on the results page replaces the old one', async () => {
+    await renderRouter(routes, { initialUrl: '/results?q=mitte' });
+    await screen.findByRole('header', { name: 'Mitte' });
+    const field = screen.getByLabelText(PLACEHOLDER);
+    await fireEvent.changeText(field, 'Neukölln');
+    await fireEvent(field, 'submitEditing');
+    expect(
+      await screen.findByRole('header', { name: 'Neukölln' }),
+    ).toBeTruthy();
+    expect(screen).toHaveSearchParams({ q: 'Neukölln' });
+    expect(screen.queryByRole('header', { name: 'Mitte' })).toBeNull();
+  });
+
+  test('back leads home, also when the results page was opened directly', async () => {
+    await renderRouter(routes, { initialUrl: '/results' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    expect(await screen.findByText(HOME_HEADING)).toBeTruthy();
+    expect(screen).toHavePathname('/');
   });
 
   test('AC2: an empty field opens /results with no query and all areas', async () => {
