@@ -1,4 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
+import fs from 'node:fs';
+import path from 'node:path';
 
 import { Skyline } from '../components/Skyline';
 
@@ -12,3 +14,50 @@ test.each([true, false])(
     ).toBeTruthy();
   },
 );
+
+const SIGN = 'dead-end-sign';
+
+describe('deadEnd option', () => {
+  test.each([true, false])(
+    'AC6: shows a 404 dead-end sign, hidden from screen readers (wide: %s)',
+    async (wide) => {
+      await render(<Skyline wide={wide} deadEnd />);
+      expect(screen.queryByTestId(SIGN)).toBeNull();
+      expect(screen.queryByText('404')).toBeNull();
+      expect(
+        screen.getByTestId(SIGN, { includeHiddenElements: true }),
+      ).toBeTruthy();
+      expect(
+        screen.getByText('404', { includeHiddenElements: true }),
+      ).toBeTruthy();
+      // Sign and taxi are both hidden: no visible text at all.
+      expect(screen.queryAllByText(/./)).toHaveLength(0);
+    },
+  );
+
+  test.each([true, false])(
+    'AC7: without the option there is no dead-end sign (wide: %s)',
+    async (wide) => {
+      await render(<Skyline wide={wide} />);
+      expect(
+        screen.queryByTestId(SIGN, { includeHiddenElements: true }),
+      ).toBeNull();
+      expect(
+        screen.queryByText('404', { includeHiddenElements: true }),
+      ).toBeNull();
+      expect(
+        screen.getByTestId('skyline', { includeHiddenElements: true }),
+      ).toBeTruthy();
+    },
+  );
+
+  test('AC10: Skyline.tsx has no hex colours or numeric font sizes', () => {
+    const src = fs.readFileSync(
+      path.resolve(__dirname, '../components/Skyline.tsx'),
+      'utf8',
+    );
+    expect(src).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(src).not.toMatch(/fontSize/);
+    expect(src).not.toMatch(/text-\[\d+/);
+  });
+});
