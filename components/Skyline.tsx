@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
 import { Taxi } from './Taxi';
+import { Text } from './Text';
 
 const range = (length: number) => Array.from({ length }, (_, index) => index);
 
@@ -107,12 +108,37 @@ function Gate() {
   );
 }
 
+// A German "Sackgasse" style road sign on a post, with a striped barrier.
+// The 404 on the sign is decoration.
+function DeadEndSign() {
+  return (
+    <View aria-hidden testID="dead-end-sign" className="items-center">
+      <View className="h-20 w-20 items-center justify-center rounded-lg border-4 border-error bg-surface">
+        <Text className="font-display text-heading text-secondary">404</Text>
+      </View>
+      <View className="h-12 w-1.5 bg-umber" />
+      <View className="h-3 w-24 flex-row overflow-hidden rounded-sm border border-umber">
+        {range(6).map((stripe) => (
+          <View
+            key={stripe}
+            className={`flex-1 ${stripe % 2 === 0 ? 'bg-error' : 'bg-surface'}`}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
 const FAR = ['h-28', 'h-36', 'h-32', 'h-40', 'h-28', 'h-36', 'h-32', 'h-36'];
 
 // A German city at the bottom of the home banner: cathedral, television tower,
 // gabled houses and the Brandenburg Gate. An illustration, so screen readers
 // skip it.
-export function Skyline({ wide }: Readonly<{ wide: boolean }>) {
+// With deadEnd, the taxi stops before a dead-end sign that says 404.
+export function Skyline({
+  wide,
+  deadEnd = false,
+}: Readonly<{ wide: boolean; deadEnd?: boolean }>) {
   const far = wide ? FAR : FAR.slice(0, 4);
   return (
     <View
@@ -162,9 +188,24 @@ export function Skyline({ wide }: Readonly<{ wide: boolean }>) {
           ))}
         </View>
       </View>
-      <View className={`absolute bottom-4 ${wide ? 'left-1/3' : 'left-8'}`}>
-        <Taxi />
-      </View>
+      {deadEnd ? (
+        <>
+          <View
+            className={`absolute bottom-4 ${wide ? 'right-40' : 'right-28'}`}
+          >
+            <Taxi />
+          </View>
+          <View
+            className={`absolute bottom-6 ${wide ? 'right-12' : 'right-4'}`}
+          >
+            <DeadEndSign />
+          </View>
+        </>
+      ) : (
+        <View className={`absolute bottom-4 ${wide ? 'left-1/3' : 'left-8'}`}>
+          <Taxi />
+        </View>
+      )}
     </View>
   );
 }
