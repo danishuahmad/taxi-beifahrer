@@ -10,26 +10,29 @@ export const colors = {
   success: '#16A34A',
   error: '#DC2626',
   warning: '#F59E0B',
-  // The evening sky and city of the home banner.
-  night: '#0B0B3B',
-  dusk: '#4A1A8C',
-  ember: '#D92B6A',
-  glow: '#FF7A3D',
+  // The home banner: the light ivory of German taxis (RAL 1015) and its tints.
+  ivory: '#E6D2B5',
+  ivoryLight: '#F7EEDD',
+  ivorySoft: '#EFE0C6',
+  honey: '#F0C869',
+  // The city and the road.
+  asphalt: '#1C1917',
+  umber: '#57483A',
 };
 
-// Loaded Roboto weights. Names match the keys passed to useFonts.
+// Loaded Outfit weights. Names match the keys passed to useFonts.
 export const fontNames = {
-  regular: 'Roboto_400Regular',
-  medium: 'Roboto_500Medium',
-  bold: 'Roboto_700Bold',
-  black: 'Roboto_900Black',
+  regular: 'Outfit_400Regular',
+  semibold: 'Outfit_600SemiBold',
+  bold: 'Outfit_700Bold',
+  extrabold: 'Outfit_800ExtraBold',
 };
 
 export const fontFamily = {
   body: [fontNames.regular],
   heading: [fontNames.bold],
-  label: [fontNames.medium],
-  display: [fontNames.black],
+  label: [fontNames.semibold],
+  display: [fontNames.extrabold],
 };
 
 type FontSize = [string, { lineHeight: string }];
@@ -46,17 +49,17 @@ export const fontSize: Record<
   heroWide: ['60px', { lineHeight: '64px' }],
 };
 
-// Banner gradient, from the night sky at the top to the glow on the horizon.
+// Banner gradient, from pale ivory at the top to taxi yellow on the horizon.
 export const gradientColors = [
-  colors.night,
-  colors.dusk,
-  colors.ember,
-  colors.glow,
+  colors.ivoryLight,
+  colors.ivorySoft,
+  colors.ivory,
+  colors.honey,
   colors.primary,
 ] as const;
 
-// Where each gradient colour sits, from 0 (top) to 1 (bottom). The dark colours
-// take the upper part, so the white text stays readable.
+// Where each gradient colour sits, from 0 (top) to 1 (bottom). The yellow stays
+// near the bottom, behind the city.
 export const gradientLocations = [0, 0.42, 0.68, 0.84, 1] as const;
 
 // Window width in px from which the home screen lays out side by side.

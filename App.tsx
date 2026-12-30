@@ -7,7 +7,7 @@ export default function App() {
   return (
     <FontGate>
       <HomeScreen />
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
     </FontGate>
   );
 }

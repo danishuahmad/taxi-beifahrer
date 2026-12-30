@@ -2,69 +2,118 @@ import { View } from 'react-native';
 
 import { Taxi } from './Taxi';
 
-type Building = { height: string; floors: number; hot?: boolean };
-
-const NEAR: Building[] = [
-  { height: 'h-24', floors: 3 },
-  { height: 'h-40', floors: 6, hot: true },
-  { height: 'h-28', floors: 4 },
-  { height: 'h-36', floors: 5 },
-  { height: 'h-20', floors: 3 },
-  { height: 'h-44', floors: 7, hot: true },
-  { height: 'h-32', floors: 5 },
-  { height: 'h-24', floors: 3 },
-  { height: 'h-36', floors: 5, hot: true },
-  { height: 'h-28', floors: 4 },
-];
-
-const FAR = ['h-40', 'h-52', 'h-44', 'h-56', 'h-36', 'h-48', 'h-40', 'h-52'];
-
-// How many of the near buildings fit on a phone.
-const NEAR_ON_PHONE = 5;
-
 const range = (length: number) => Array.from({ length }, (_, index) => index);
 
-// Marks a busy spot in the city.
-function Beacon() {
+function Windows({
+  floors,
+  columns,
+  seed,
+}: Readonly<{ floors: number; columns: number; seed: number }>) {
   return (
-    <View className="absolute -top-14 h-20 w-20 items-center justify-center self-center rounded-full bg-primary/20">
-      <View className="h-12 w-12 items-center justify-center rounded-full bg-primary/40">
-        <View className="h-5 w-5 rounded-full border-4 border-surface bg-primary" />
-      </View>
+    <View className="gap-2 overflow-hidden px-2 pt-3">
+      {range(floors).map((floor) => (
+        <View key={floor} className="flex-row justify-around">
+          {range(columns).map((column) => (
+            <View
+              key={column}
+              className={`h-2.5 w-2 rounded-sm ${(seed + floor * 2 + column * 3) % 5 < 2 ? 'bg-primary' : 'bg-surface/10'}`}
+            />
+          ))}
+        </View>
+      ))}
     </View>
   );
 }
 
-function NearBuilding({
+function Block({
   height,
   floors,
-  hot,
   seed,
-}: Readonly<Building & { seed: number }>) {
+}: Readonly<{ height: string; floors: number; seed: number }>) {
   return (
-    <View className={`flex-1 rounded-t-lg bg-night ${height}`}>
-      <View className="gap-2 overflow-hidden px-3 pt-4">
-        {range(floors).map((floor) => (
-          <View key={floor} className="flex-row justify-around">
-            {range(3).map((column) => (
-              <View
-                key={column}
-                className={`h-2.5 w-2 rounded-sm ${(seed + floor * 2 + column * 3) % 5 < 2 ? 'bg-primary' : 'bg-surface/10'}`}
-              />
-            ))}
-          </View>
-        ))}
-      </View>
-      {hot ? <Beacon /> : null}
+    <View className={`flex-1 rounded-t-md bg-asphalt ${height}`}>
+      <Windows floors={floors} columns={3} seed={seed} />
     </View>
   );
 }
 
-// The city at the bottom of the home banner. It is an illustration, not data,
-// so screen readers skip it.
+function GabledHouse({ seed }: Readonly<{ seed: number }>) {
+  return (
+    <View className="w-16 items-center">
+      <View className="h-3 w-4 bg-asphalt" />
+      <View className="h-3 w-8 bg-asphalt" />
+      <View className="h-3 w-12 bg-asphalt" />
+      <View className="h-24 w-16 bg-asphalt">
+        <Windows floors={4} columns={3} seed={seed} />
+      </View>
+    </View>
+  );
+}
+
+function Spire() {
+  return (
+    <View className="items-center">
+      <View className="h-4 w-0.5 bg-asphalt" />
+      <View className="h-0 w-0 border-x-[14px] border-b-[64px] border-x-transparent border-b-asphalt" />
+      <View className="h-24 w-7 bg-asphalt">
+        <Windows floors={4} columns={1} seed={0} />
+      </View>
+    </View>
+  );
+}
+
+function Cathedral() {
+  return (
+    <View className="flex-row items-end">
+      <Spire />
+      <View className="h-20 w-5 items-center bg-asphalt pt-4">
+        <View className="h-4 w-4 rounded-full bg-primary" />
+      </View>
+      <Spire />
+    </View>
+  );
+}
+
+function TvTower() {
+  return (
+    <View className="w-16 items-center">
+      <View className="h-6 w-1 bg-error" />
+      <View className="h-4 w-1 bg-surface" />
+      <View className="h-6 w-1 bg-error" />
+      <View className="h-11 w-11 justify-center overflow-hidden rounded-full bg-asphalt">
+        <View className="h-1.5 w-full bg-primary" />
+      </View>
+      <View className="h-5 w-4 bg-asphalt" />
+      <View className="h-10 w-3 bg-asphalt" />
+      <View className="h-16 w-5 bg-asphalt" />
+    </View>
+  );
+}
+
+function Gate() {
+  return (
+    <View className="w-32 items-center">
+      <View className="h-4 w-7 rounded-t-full bg-primary" />
+      <View className="h-3 w-16 bg-asphalt" />
+      <View className="h-4 w-32 bg-asphalt" />
+      <View className="h-1 w-28 bg-primary" />
+      <View className="h-16 w-28 flex-row justify-between">
+        {range(6).map((column) => (
+          <View key={column} className="w-2.5 bg-asphalt" />
+        ))}
+      </View>
+      <View className="h-2 w-32 bg-asphalt" />
+    </View>
+  );
+}
+
+const FAR = ['h-28', 'h-36', 'h-32', 'h-40', 'h-28', 'h-36', 'h-32', 'h-36'];
+
+// A German city at the bottom of the home banner: cathedral, television tower,
+// gabled houses and the Brandenburg Gate. An illustration, so screen readers
+// skip it.
 export function Skyline({ wide }: Readonly<{ wide: boolean }>) {
-  const near = wide ? NEAR : NEAR.slice(0, NEAR_ON_PHONE);
-  const far = wide ? FAR : FAR.slice(0, NEAR_ON_PHONE);
+  const far = wide ? FAR : FAR.slice(0, 4);
   return (
     <View
       aria-hidden
@@ -72,29 +121,48 @@ export function Skyline({ wide }: Readonly<{ wide: boolean }>) {
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
       testID="skyline"
-      className="w-full"
+      className="w-full overflow-hidden"
     >
       <View className="absolute inset-x-0 bottom-16 flex-row items-end gap-3 px-6">
         {far.map((height, index) => (
           <View
             key={index}
-            className={`flex-1 rounded-t-md bg-dusk/40 ${height}`}
+            className={`flex-1 rounded-t-md bg-umber/30 ${height}`}
           />
         ))}
       </View>
-      <View className="flex-row items-end gap-1 pt-20">
-        {near.map((building, index) => (
-          <NearBuilding key={index} seed={index} {...building} />
-        ))}
+      <View className="flex-row items-end gap-1">
+        {wide ? (
+          <>
+            <Block height="h-24" floors={3} seed={0} />
+            <Cathedral />
+            <GabledHouse seed={2} />
+            <GabledHouse seed={4} />
+            <Block height="h-32" floors={5} seed={1} />
+            <TvTower />
+            <Block height="h-20" floors={2} seed={3} />
+            <Gate />
+            <Block height="h-28" floors={4} seed={2} />
+            <GabledHouse seed={1} />
+          </>
+        ) : (
+          <>
+            <Cathedral />
+            <GabledHouse seed={2} />
+            <TvTower />
+            <View className="flex-1" />
+            <Gate />
+          </>
+        )}
       </View>
-      <View className="h-16 justify-center overflow-hidden border-t-4 border-dusk bg-night">
+      <View className="h-16 justify-center border-t-4 border-umber bg-asphalt">
         <View className="flex-row justify-around">
           {range(wide ? 14 : 6).map((dash) => (
             <View key={dash} className="h-1 w-8 rounded-full bg-surface/40" />
           ))}
         </View>
       </View>
-      <View className={`absolute bottom-5 ${wide ? 'left-1/4' : 'left-8'}`}>
+      <View className={`absolute bottom-4 ${wide ? 'left-1/3' : 'left-8'}`}>
         <Taxi />
       </View>
     </View>
