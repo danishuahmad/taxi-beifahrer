@@ -6,7 +6,11 @@ import { colors, fontFamily, fontSize } from './theme/theme';
 const nativewindPreset = require('nativewind/preset');
 
 const config: Config = {
-  content: ['./App.tsx', './components/**/*.{ts,tsx}'],
+  content: [
+    './App.tsx',
+    './components/**/*.{ts,tsx}',
+    './screens/**/*.{ts,tsx}',
+  ],
   presets: [nativewindPreset],
   theme: {
     extend: {
