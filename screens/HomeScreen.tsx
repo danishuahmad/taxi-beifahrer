@@ -1,4 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   ScrollView,
@@ -21,6 +22,7 @@ import {
 
 export function HomeScreen() {
   const { width } = useWindowDimensions();
+  const router = useRouter();
   const [query, setQuery] = useState('');
   const isWide = width >= wideBreakpoint;
 
@@ -61,6 +63,14 @@ export function HomeScreen() {
             <Button
               label="Search"
               accessibilityLabel="Search"
+              onPress={() => {
+                const text = query.trim();
+                router.push(
+                  text === ''
+                    ? '/results'
+                    : `/results?q=${encodeURIComponent(text)}`,
+                );
+              }}
               className="mx-1"
             />
           </Card>

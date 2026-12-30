@@ -1,4 +1,10 @@
-import { type Area, FAKE_DELAY_MS, getAreas } from '../services/dummyApi';
+import {
+  type Area,
+  type BerlinRow,
+  FAKE_DELAY_MS,
+  getAreas,
+  getBerlinRows,
+} from '../services/dummyApi';
 
 async function load(query?: string): Promise<Area[]> {
   const promise = getAreas(query);
@@ -167,5 +173,81 @@ describe('dummyApi', () => {
       a.city = 'Nowhere';
     });
     expect(await load('berlin')).toEqual(snapshot);
+  });
+});
+
+async function loadBerlin(query?: string): Promise<BerlinRow[]> {
+  const promise = getBerlinRows(query);
+  await jest.advanceTimersByTimeAsync(FAKE_DELAY_MS);
+  return promise;
+}
+
+describe('getBerlinRows', () => {
+  it('AC14: resolves only after the fake delay', async () => {
+    const onResolve = jest.fn();
+    const promise = getBerlinRows().then(onResolve);
+    await jest.advanceTimersByTimeAsync(FAKE_DELAY_MS - 1);
+    expect(onResolve).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(1);
+    await promise;
+    expect(onResolve).toHaveBeenCalledTimes(1);
+  });
+
+  it('AC14: returns Berlin rows with slot, area, zip, events and busyness', async () => {
+    const rows = await loadBerlin();
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(Number.isInteger(row.slot)).toBe(true);
+      expect(row.slot).toBeGreaterThanOrEqual(0);
+      expect(row.slot).toBeLessThanOrEqual(23);
+      expect(row.area).not.toBe('');
+      expect(row.zip).toMatch(/^\d{5}$/);
+      expect(Number.isInteger(row.events)).toBe(true);
+      expect(row.events).toBeGreaterThanOrEqual(0);
+      expect(['quiet', 'busy', 'veryBusy']).toContain(row.busyness);
+    }
+  });
+
+  it('AC14: has every hour slot, each with several areas', async () => {
+    const rows = await loadBerlin();
+    const slots = new Set(rows.map((r) => r.slot));
+    expect(slots.size).toBe(24);
+    for (const slot of slots) {
+      expect(rows.filter((r) => r.slot === slot).length).toBeGreaterThan(1);
+    }
+  });
+
+  it('AC14: filters by area name or city, ignoring case; blank means all', async () => {
+    const all = await loadBerlin();
+    const byName = await loadBerlin('HAUPTBAHNHOF');
+    expect(byName.length).toBeGreaterThan(0);
+    expect(byName.length).toBeLessThan(all.length);
+    for (const r of byName) expect(r.area).toMatch(/hauptbahnhof/i);
+    expect(await loadBerlin('berlin')).toEqual(all);
+    expect(await loadBerlin('')).toEqual(all);
+    expect(await loadBerlin('  \t ')).toEqual(all);
+    expect(await loadBerlin('zzzz-nothing')).toEqual([]);
+  });
+
+  it('AC14: is JSON-serialisable', async () => {
+    const rows = await loadBerlin();
+    expect(JSON.parse(JSON.stringify(rows))).toEqual(rows);
+  });
+
+  it('AC14: returns copies that callers cannot use to change later results', async () => {
+    const first = await loadBerlin();
+    const snapshot = JSON.parse(JSON.stringify(first)) as BerlinRow[];
+    first[0].area = 'CHANGED';
+    first[0].events = -1;
+    first.pop();
+    expect(await loadBerlin()).toEqual(snapshot);
+  });
+
+  it('AC14: getAreas still returns its original seven areas', async () => {
+    const areas = await load();
+    expect(areas).toHaveLength(7);
+    expect(Object.keys(areas[0]).sort()).toEqual(
+      ['city', 'demand', 'id', 'name', 'profitScore'].sort(),
+    );
   });
 });
