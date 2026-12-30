@@ -36,18 +36,20 @@ describe('app/results.tsx', () => {
     expect(screen.queryByText(RESULTS_HEADING)).toBeNull();
   });
 
-  test('AC2: typing text and pressing Search opens /results with q', async () => {
+  test('AC7/AC8: choosing a zip and pressing Search opens /results?q=<zip> with that single area', async () => {
     await renderRouter(routes, { initialUrl: '/' });
-    await fireEvent.changeText(
-      screen.getByPlaceholderText(PLACEHOLDER),
-      'schöneberg',
+    await fireEvent.press(
+      await screen.findByRole('button', {
+        name: '10243 - Friedrichshain Berlin',
+      }),
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Search' }));
     expect(
-      await screen.findByRole('header', { name: 'Schöneberg' }),
+      await screen.findByRole('header', { name: 'Friedrichshain' }),
     ).toBeTruthy();
     expect(screen).toHavePathname('/results');
-    expect(screen).toHaveSearchParams({ q: 'schöneberg' });
+    expect(screen).toHaveSearchParams({ q: '10243' });
+    expect(screen.queryByRole('header', { name: 'Mitte' })).toBeNull();
   });
 
   test('a new search on the results page replaces the old one', async () => {
@@ -70,14 +72,18 @@ describe('app/results.tsx', () => {
     expect(screen).toHavePathname('/');
   });
 
-  test('AC2: an empty field opens /results with no query and all areas', async () => {
+  test('AC7: with an empty field Search is disabled and stays on the home page', async () => {
     await renderRouter(routes, { initialUrl: '/' });
     await fireEvent.press(screen.getByRole('button', { name: 'Search' }));
+    expect(screen.getByText(HOME_HEADING)).toBeTruthy();
+    expect(screen).toHavePathname('/');
+  });
+
+  test('AC9: /results with no query still shows all areas', async () => {
+    await renderRouter(routes, { initialUrl: '/results' });
     expect(
       await screen.findByRole('header', { name: RESULTS_HEADING }),
     ).toBeTruthy();
-    expect(screen).toHavePathname('/results');
-    expect(screen).toHaveSearchParams({});
     expect(await screen.findAllByText('Mitte')).not.toHaveLength(0);
     expect(screen.getAllByText('Neukölln').length).toBeGreaterThan(0);
   });

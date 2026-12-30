@@ -4,6 +4,7 @@ import path from 'node:path';
 import * as ReactNative from 'react-native';
 
 import { HomeScreen } from '../screens/HomeScreen';
+import * as dummyApi from '../services/dummyApi';
 import { colors, gradientColors, wideBreakpoint } from '../theme/theme';
 
 const mockPush = jest.fn();
@@ -14,6 +15,8 @@ jest.mock('expo-router', () => ({
 const HEADING = 'Find the most profitable areas for your next fare';
 const SUBLINE = 'Taxi Beifahrer shows you where demand is highest, right now.';
 const PLACEHOLDER = 'Search a city or area';
+const FRIED_LABEL = '10243 - Friedrichshain Berlin';
+const LOAD_FAILED = 'Could not load zip codes.';
 
 const source = fs.readFileSync(
   path.resolve(__dirname, '..', 'screens/HomeScreen.tsx'),
@@ -98,40 +101,33 @@ describe('<HomeScreen />', () => {
     expect(getByPlaceholderText(PLACEHOLDER).props.value).toBe('Berlin');
   });
 
-  test('AC2: pressing Search opens /results with the typed text as q', async () => {
+  test('AC7: pressing Search with a chosen zip opens /results?q=<zip>', async () => {
     setWidth(1000);
-    const { getByPlaceholderText, getByRole } = await render(<HomeScreen />);
+    const { getByRole, findByRole } = await render(<HomeScreen />);
+    await fireEvent.press(await findByRole('button', { name: FRIED_LABEL }));
+    await fireEvent.press(getByRole('button', { name: 'Search' }));
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith('/results?q=10243');
+  });
+
+  test('AC7: pressing Search with free text typed does not navigate', async () => {
+    setWidth(1000);
+    const { getByPlaceholderText, getByRole, findByRole } = await render(
+      <HomeScreen />,
+    );
+    await findByRole('button', { name: FRIED_LABEL });
     await fireEvent.changeText(getByPlaceholderText(PLACEHOLDER), 'Mitte');
     await fireEvent.press(getByRole('button', { name: 'Search' }));
-    expect(mockPush).toHaveBeenCalledTimes(1);
-    expect(mockPush).toHaveBeenCalledWith('/results?q=Mitte');
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
-  test('AC2: text with spaces or special characters is URL-encoded', async () => {
+  test('AC7: pressing Search with an empty or whitespace field does not navigate', async () => {
     setWidth(1000);
     const { getByPlaceholderText, getByRole } = await render(<HomeScreen />);
-    await fireEvent.changeText(
-      getByPlaceholderText(PLACEHOLDER),
-      'St. Pauli&x',
-    );
     await fireEvent.press(getByRole('button', { name: 'Search' }));
-    expect(mockPush).toHaveBeenCalledWith('/results?q=St.%20Pauli%26x');
-  });
-
-  test('AC2: an empty field opens /results with no query', async () => {
-    setWidth(1000);
-    const { getByRole } = await render(<HomeScreen />);
-    await fireEvent.press(getByRole('button', { name: 'Search' }));
-    expect(mockPush).toHaveBeenCalledTimes(1);
-    expect(mockPush).toHaveBeenCalledWith('/results');
-  });
-
-  test('AC2: a whitespace-only field opens /results with no query', async () => {
-    setWidth(1000);
-    const { getByPlaceholderText, getByRole } = await render(<HomeScreen />);
     await fireEvent.changeText(getByPlaceholderText(PLACEHOLDER), '   ');
     await fireEvent.press(getByRole('button', { name: 'Search' }));
-    expect(mockPush).toHaveBeenCalledWith('/results');
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   test('AC8: pressing Search throws nothing, keeps the text and adds no content', async () => {
@@ -189,5 +185,154 @@ describe('<HomeScreen />', () => {
     for (const value of Object.values(colors)) {
       expect(source).not.toContain(value);
     }
+  });
+
+  describe('zip dropdown', () => {
+    const FRIED = FRIED_LABEL;
+
+    test('AC3: options are labelled <zip> - <area> <city>', async () => {
+      setWidth(1000);
+      const { findByRole, getAllByRole } = await render(<HomeScreen />);
+      expect(await findByRole('button', { name: FRIED })).toBeTruthy();
+      const labels = getAllByRole('button')
+        .map((b) => String(b.props.accessibilityLabel ?? ''))
+        .filter((l) => /^\d{5} - /.test(l));
+      expect(labels.length).toBeGreaterThan(100);
+      for (const l of labels) expect(l).toMatch(/^\d{5} - .+ Berlin$/);
+    });
+
+    test.each(['102', 'fried', 'FRIED', '  fried  '])(
+      'AC4: typing "%s" keeps Friedrichshain and removes non-matching options',
+      async (typed) => {
+        setWidth(1000);
+        const { findByRole, getByPlaceholderText, queryByRole } = await render(
+          <HomeScreen />,
+        );
+        await findByRole('button', { name: FRIED });
+        await fireEvent.changeText(getByPlaceholderText(PLACEHOLDER), typed);
+        expect(queryByRole('button', { name: FRIED })).toBeTruthy();
+        expect(
+          queryByRole('button', { name: '14199 - Dahlem Berlin' }),
+        ).toBeNull();
+        expect(
+          queryByRole('button', { name: '10405 - Prenzlauer Berg Berlin' }),
+        ).toBeNull();
+      },
+    );
+
+    test('AC4: typing a full zip leaves only that zip', async () => {
+      setWidth(1000);
+      const { findByRole, getByPlaceholderText, queryByRole } = await render(
+        <HomeScreen />,
+      );
+      await findByRole('button', { name: FRIED });
+      await fireEvent.changeText(getByPlaceholderText(PLACEHOLDER), '10243');
+      expect(queryByRole('button', { name: FRIED })).toBeTruthy();
+      expect(
+        queryByRole('button', { name: '10245 - Friedrichshain Berlin' }),
+      ).toBeNull();
+    });
+
+    test('AC5: choosing an option fills the field with the label and closes the list', async () => {
+      setWidth(1000);
+      const { findByRole, getByPlaceholderText, queryByRole } = await render(
+        <HomeScreen />,
+      );
+      await fireEvent.press(await findByRole('button', { name: FRIED }));
+      expect(getByPlaceholderText(PLACEHOLDER).props.value).toBe(FRIED);
+      expect(queryByRole('button', { name: FRIED })).toBeNull();
+      expect(
+        queryByRole('button', { name: '10115 - Mitte Berlin' }),
+      ).toBeNull();
+    });
+
+    test('AC5/AC6: typing after choosing clears the choice and disables Search', async () => {
+      setWidth(1000);
+      const { findByRole, getByPlaceholderText, getByRole } = await render(
+        <HomeScreen />,
+      );
+      await fireEvent.press(await findByRole('button', { name: FRIED }));
+      expect(getByRole('button', { name: 'Search' })).toBeEnabled();
+      await fireEvent.changeText(
+        getByPlaceholderText(PLACEHOLDER),
+        `${FRIED}x`,
+      );
+      expect(getByRole('button', { name: 'Search' })).toBeDisabled();
+      await fireEvent.press(getByRole('button', { name: 'Search' }));
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    test('AC6/AC11: Search is disabled while loading and the loading text shows', async () => {
+      setWidth(1000);
+      const { getByRole, getByText, findByRole } = await render(<HomeScreen />);
+      expect(getByText('Loading zip codes...')).toBeTruthy();
+      expect(getByRole('button', { name: 'Search' })).toBeDisabled();
+      await findByRole('button', { name: FRIED });
+    });
+
+    test('AC6: Search is disabled with nothing chosen and with typed text, enabled once chosen', async () => {
+      setWidth(1000);
+      const { findByRole, getByPlaceholderText, getByRole } = await render(
+        <HomeScreen />,
+      );
+      await findByRole('button', { name: FRIED });
+      expect(getByRole('button', { name: 'Search' })).toBeDisabled();
+      await fireEvent.changeText(getByPlaceholderText(PLACEHOLDER), FRIED);
+      expect(getByRole('button', { name: 'Search' })).toBeDisabled();
+      await fireEvent.press(getByRole('button', { name: FRIED }));
+      expect(getByRole('button', { name: 'Search' })).toBeEnabled();
+    });
+
+    test('AC6/AC11: after a load failure the message and Try again show and Search is disabled', async () => {
+      setWidth(1000);
+      jest
+        .spyOn(dummyApi, 'getBerlinZipCodes')
+        .mockRejectedValue(new Error('boom'));
+      const { findByText, getByRole } = await render(<HomeScreen />);
+      expect(await findByText(LOAD_FAILED)).toBeTruthy();
+      expect(getByRole('button', { name: 'Try again' })).toBeTruthy();
+      expect(getByRole('button', { name: 'Search' })).toBeDisabled();
+    });
+
+    test('AC11: Try again loads the list again', async () => {
+      setWidth(1000);
+      const spy = jest
+        .spyOn(dummyApi, 'getBerlinZipCodes')
+        .mockRejectedValueOnce(new Error('boom'))
+        .mockResolvedValue([
+          { zip: '10243', area: 'Friedrichshain', city: 'Berlin' },
+        ]);
+      const { findByText, findByRole, getByRole, queryByText } = await render(
+        <HomeScreen />,
+      );
+      await findByText(LOAD_FAILED);
+      await fireEvent.press(getByRole('button', { name: 'Try again' }));
+      expect(await findByRole('button', { name: FRIED })).toBeTruthy();
+      expect(spy).toHaveBeenCalledTimes(2);
+      expect(queryByText(LOAD_FAILED)).toBeNull();
+    });
+
+    test('AC11: a reply that arrives after the screen is gone does not break anything', async () => {
+      setWidth(1000);
+      let resolveFirst: (v: dummyApi.ZipCode[]) => void = () => {};
+      jest.spyOn(dummyApi, 'getBerlinZipCodes').mockReturnValue(
+        new Promise((resolve) => {
+          resolveFirst = resolve;
+        }),
+      );
+      const { unmount } = await render(<HomeScreen />);
+      await unmount();
+      expect(() => resolveFirst([])).not.toThrow();
+    });
+
+    test('AC11: shows No zip codes found when nothing matches and Search stays disabled', async () => {
+      setWidth(1000);
+      const { findByRole, getByPlaceholderText, getByText, getByRole } =
+        await render(<HomeScreen />);
+      await findByRole('button', { name: FRIED });
+      await fireEvent.changeText(getByPlaceholderText(PLACEHOLDER), 'zzzz');
+      expect(getByText('No zip codes found')).toBeTruthy();
+      expect(getByRole('button', { name: 'Search' })).toBeDisabled();
+    });
   });
 });
