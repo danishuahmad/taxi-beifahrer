@@ -18,7 +18,7 @@ type Props = {
 // The map with the best choice on top. A taxi drives along the card's edge.
 export function MapCard({ title, pick, pins, wide }: Readonly<Props>) {
   return (
-    <View className="w-full">
+    <View className={wide ? 'min-h-0 w-full flex-1' : 'w-full'}>
       <View className="flex-row items-end justify-between pl-1 pr-6">
         <Text
           variant={wide ? 'subheading' : 'title'}
@@ -33,8 +33,12 @@ export function MapCard({ title, pick, pins, wide }: Readonly<Props>) {
           <Taxi />
         </View>
       </View>
-      <View className="rounded-3xl bg-surface shadow-2xl">
-        <View className="overflow-hidden rounded-3xl">
+      <View
+        className={`rounded-3xl bg-surface shadow-2xl ${wide ? 'min-h-0 flex-1' : ''}`.trim()}
+      >
+        <View
+          className={`overflow-hidden rounded-3xl ${wide ? 'min-h-0 flex-1' : ''}`.trim()}
+        >
           {pick ? (
             <View className="flex-row items-end justify-between gap-3 px-4 py-3.5">
               <View className="flex-1">
@@ -44,7 +48,7 @@ export function MapCard({ title, pick, pins, wide }: Readonly<Props>) {
               <Text variant="small">{eventsText(pick.events)}</Text>
             </View>
           ) : null}
-          <BerlinMap pins={pins} />
+          <BerlinMap pins={pins} fill={wide} />
         </View>
       </View>
     </View>

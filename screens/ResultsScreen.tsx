@@ -50,14 +50,24 @@ function Columns({
   wide,
   children,
 }: Readonly<{ wide: boolean; children: [React.ReactNode, React.ReactNode] }>) {
-  const column = wide ? 'flex-1' : 'w-full';
   return (
     <View
       testID="results-layout"
-      className={`w-full gap-6 ${wide ? 'flex-row items-start' : 'flex-col'}`}
+      className={`w-full gap-6 ${wide ? 'min-h-0 flex-1 flex-row' : 'flex-col'}`}
     >
-      <View className={column}>{children[0]}</View>
-      <View className={column}>{children[1]}</View>
+      {wide ? (
+        <>
+          <View className="min-h-0 flex-1">{children[0]}</View>
+          <ScrollView className="min-h-0 flex-1" testID="results-list">
+            {children[1]}
+          </ScrollView>
+        </>
+      ) : (
+        <>
+          <View className="w-full">{children[0]}</View>
+          <View className="w-full">{children[1]}</View>
+        </>
+      )}
     </View>
   );
 }
@@ -212,32 +222,45 @@ export function ResultsScreen() {
     );
   }
 
+  const content = (
+    <>
+      <LinearGradient
+        colors={pageGradientColors}
+        style={StyleSheet.absoluteFill}
+      />
+      <View
+        className={`w-full max-w-6xl gap-6 self-center ${wide ? 'min-h-0 flex-1 px-6 pb-8 pt-7' : 'px-4 pb-8 pt-14'}`}
+      >
+        <ResultsHeader
+          key={query}
+          query={query ?? ''}
+          onSearch={(text) => router.setParams({ q: text || undefined })}
+          onBack={() =>
+            router.canGoBack() ? router.back() : router.replace('/')
+          }
+          wide={wide}
+        />
+        <View className={wide ? 'min-h-0 flex-1 gap-6' : 'gap-6'}>{body}</View>
+      </View>
+    </>
+  );
+
+  // Wide: the window holds the page and only the list scrolls.
   return (
     <View className="w-full flex-1 bg-ivoryLight">
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="min-h-full"
-        keyboardShouldPersistTaps="handled"
-      >
-        <LinearGradient
-          colors={pageGradientColors}
-          style={StyleSheet.absoluteFill}
-        />
-        <View
-          className={`w-full max-w-6xl gap-6 self-center ${wide ? 'px-6 pb-12 pt-7' : 'px-4 pb-8 pt-14'}`}
-        >
-          <ResultsHeader
-            key={query}
-            query={query ?? ''}
-            onSearch={(text) => router.setParams({ q: text || undefined })}
-            onBack={() =>
-              router.canGoBack() ? router.back() : router.replace('/')
-            }
-            wide={wide}
-          />
-          {body}
+      {wide ? (
+        <View testID="results-page" className="min-h-[600px] flex-1">
+          {content}
         </View>
-      </ScrollView>
+      ) : (
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName="min-h-full"
+          keyboardShouldPersistTaps="handled"
+        >
+          {content}
+        </ScrollView>
+      )}
     </View>
   );
 }
