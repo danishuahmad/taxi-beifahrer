@@ -6,6 +6,11 @@ import * as ReactNative from 'react-native';
 import { HomeScreen } from '../screens/HomeScreen';
 import { colors, gradientColors, wideBreakpoint } from '../theme/theme';
 
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush }),
+}));
+
 const HEADING = 'Find the most profitable areas for your next fare';
 const SUBLINE = 'Taxi Beifahrer shows you where demand is highest, right now.';
 const PLACEHOLDER = 'Search a city or area';
@@ -29,6 +34,7 @@ function setWidth(width: number) {
 
 afterEach(() => {
   jest.restoreAllMocks();
+  mockPush.mockClear();
 });
 
 describe('<HomeScreen />', () => {
@@ -90,6 +96,42 @@ describe('<HomeScreen />', () => {
     expect(getByPlaceholderText(PLACEHOLDER).props.value).toBe('');
     await fireEvent.changeText(getByPlaceholderText(PLACEHOLDER), 'Berlin');
     expect(getByPlaceholderText(PLACEHOLDER).props.value).toBe('Berlin');
+  });
+
+  test('AC2: pressing Search opens /results with the typed text as q', async () => {
+    setWidth(1000);
+    const { getByPlaceholderText, getByRole } = await render(<HomeScreen />);
+    await fireEvent.changeText(getByPlaceholderText(PLACEHOLDER), 'Mitte');
+    await fireEvent.press(getByRole('button', { name: 'Search' }));
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith('/results?q=Mitte');
+  });
+
+  test('AC2: text with spaces or special characters is URL-encoded', async () => {
+    setWidth(1000);
+    const { getByPlaceholderText, getByRole } = await render(<HomeScreen />);
+    await fireEvent.changeText(
+      getByPlaceholderText(PLACEHOLDER),
+      'St. Pauli&x',
+    );
+    await fireEvent.press(getByRole('button', { name: 'Search' }));
+    expect(mockPush).toHaveBeenCalledWith('/results?q=St.%20Pauli%26x');
+  });
+
+  test('AC2: an empty field opens /results with no query', async () => {
+    setWidth(1000);
+    const { getByRole } = await render(<HomeScreen />);
+    await fireEvent.press(getByRole('button', { name: 'Search' }));
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith('/results');
+  });
+
+  test('AC2: a whitespace-only field opens /results with no query', async () => {
+    setWidth(1000);
+    const { getByPlaceholderText, getByRole } = await render(<HomeScreen />);
+    await fireEvent.changeText(getByPlaceholderText(PLACEHOLDER), '   ');
+    await fireEvent.press(getByRole('button', { name: 'Search' }));
+    expect(mockPush).toHaveBeenCalledWith('/results');
   });
 
   test('AC8: pressing Search throws nothing, keeps the text and adds no content', async () => {

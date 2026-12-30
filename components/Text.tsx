@@ -1,7 +1,18 @@
 import { Text as RNText, type TextProps } from 'react-native';
 
 type Variant =
-  'heading' | 'title' | 'body' | 'caption' | 'hero' | 'heroWide' | 'lead';
+  | 'heading'
+  | 'title'
+  | 'body'
+  | 'small'
+  | 'label'
+  | 'caption'
+  | 'subheading'
+  | 'page'
+  | 'pageWide'
+  | 'hero'
+  | 'heroWide'
+  | 'lead';
 
 type Props = TextProps & { variant?: Variant; className?: string };
 
@@ -10,6 +21,12 @@ const variantClasses: Record<Variant, string> = {
   title: 'font-heading text-title text-text',
   body: 'font-body text-body text-text',
   caption: 'font-body text-caption text-muted',
+  small: 'font-body text-small text-umber',
+  label: 'font-label text-small text-text',
+  // Large text on the results page.
+  subheading: 'font-display text-subheading text-text',
+  page: 'font-display text-page text-text',
+  pageWide: 'font-display text-pageWide text-text',
   // Large text for the home banner.
   hero: 'font-display text-hero text-text',
   heroWide: 'font-display text-heroWide text-text',
