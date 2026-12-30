@@ -6,6 +6,8 @@ import { colors, fontFamily, fontSize } from './theme/theme';
 const nativewindPreset = require('nativewind/preset');
 
 const config: Config = {
+  // NativeWind crashes on web without this. No dark mode is added.
+  darkMode: 'class',
   content: [
     './app/**/*.{ts,tsx}',
     './components/**/*.{ts,tsx}',
