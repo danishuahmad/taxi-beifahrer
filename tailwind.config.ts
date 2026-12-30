@@ -7,7 +7,7 @@ const nativewindPreset = require('nativewind/preset');
 
 const config: Config = {
   content: [
-    './App.tsx',
+    './app/**/*.{ts,tsx}',
     './components/**/*.{ts,tsx}',
     './screens/**/*.{ts,tsx}',
   ],
