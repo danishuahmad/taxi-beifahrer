@@ -15,6 +15,12 @@ const source = fs.readFileSync(
   'utf8',
 );
 
+type TreeNode = {
+  type?: string;
+  props?: { colors?: unknown };
+  children?: TreeNode[];
+};
+
 function setWidth(width: number) {
   jest
     .spyOn(ReactNative.Dimensions, 'get')
@@ -46,12 +52,12 @@ describe('<HomeScreen />', () => {
   test('AC3: the banner has a LinearGradient with the theme colours', async () => {
     setWidth(1000);
     const { toJSON } = await render(<HomeScreen />);
-    const root = toJSON() as unknown as {
-      children: { type: string; props: { colors: unknown } }[];
-    };
-    const gradient = root.children[0];
-    expect(gradient.type).toContain('LinearGradient');
-    expect(gradient.props.colors).toEqual(
+    const findGradient = (node: TreeNode): TreeNode | undefined =>
+      node.type?.includes('LinearGradient')
+        ? node
+        : node.children?.map(findGradient).find(Boolean);
+    const gradient = findGradient(toJSON() as unknown as TreeNode);
+    expect(gradient?.props?.colors).toEqual(
       gradientColors.map((c) => ReactNative.processColor(c)),
     );
   });
