@@ -42,7 +42,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "build": "expo export --platform web",
-    "lint": "expo lint && npm run format:check",
+    "lint": "eslint . && npm run format:check",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky",
