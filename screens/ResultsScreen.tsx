@@ -3,18 +3,19 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
 } from 'react-native';
 
 import { AreaList } from '../components/AreaList';
-import { Button } from '../components/Button';
 import { HourList } from '../components/HourList';
 import { HourPicker } from '../components/HourPicker';
-import { MapCard } from '../components/MapCard';
+import { LostMap } from '../components/LostMap';
+import { headingHeight, MapCard } from '../components/MapCard';
+import { MessageCard } from '../components/MessageCard';
 import { ResultsHeader } from '../components/ResultsHeader';
+import { ScrollArea } from '../components/ScrollArea';
 import {
   areaRows,
   busiest,
@@ -24,12 +25,33 @@ import {
   rangeText,
   type Slot,
 } from '../components/slots';
+import { Taxi } from '../components/Taxi';
 import { Text } from '../components/Text';
-import { type BerlinRow, getBerlinRows } from '../services/dummyApi';
+import {
+  type BerlinRow,
+  getBerlinRows,
+  getBerlinZipCodes,
+  type ZipCode,
+} from '../services/dummyApi';
 import { colors, pageGradientColors, wideBreakpoint } from '../theme/theme';
 
 // The answer to one request. While the key is not the current one, it is old.
-type Answer = { key: string; rows: BerlinRow[] | null };
+// Without rows, known holds the real areas that the search names.
+type Found = { rows: BerlinRow[]; known: ZipCode[] };
+type Answer = { key: string; found: Found | null };
+
+const PAGE_TITLE = 'Busy areas in Berlin';
+
+async function find(query: string): Promise<Found> {
+  const rows = await getBerlinRows(query);
+  const term = query.trim().toLowerCase();
+  if (rows.length > 0 || term === '') return { rows, known: [] };
+  const zipCodes = await getBerlinZipCodes();
+  const known = zipCodes.filter(
+    ({ zip, area }) => zip.includes(term) || area.toLowerCase().includes(term),
+  );
+  return { rows, known };
+}
 
 function Title({
   title,
@@ -50,14 +72,22 @@ function Columns({
   wide,
   children,
 }: Readonly<{ wide: boolean; children: [React.ReactNode, React.ReactNode] }>) {
-  const column = wide ? 'flex-1' : 'w-full';
   return (
     <View
       testID="results-layout"
-      className={`w-full gap-6 ${wide ? 'flex-row items-start' : 'flex-col'}`}
+      className={`w-full gap-6 ${wide ? 'min-h-0 flex-1 flex-row' : 'flex-col'}`}
     >
-      <View className={column}>{children[0]}</View>
-      <View className={column}>{children[1]}</View>
+      {wide ? (
+        <>
+          <View className="min-h-0 flex-1">{children[0]}</View>
+          <View className="min-h-0 flex-1">{children[1]}</View>
+        </>
+      ) : (
+        <>
+          <View className="w-full">{children[0]}</View>
+          <View className="w-full">{children[1]}</View>
+        </>
+      )}
     </View>
   );
 }
@@ -86,7 +116,7 @@ function OneArea({
           pins={[best]}
           wide={wide}
         />
-        <HourList rows={rows} />
+        <HourList rows={rows} wide={wide} />
       </Columns>
     </>
   );
@@ -110,7 +140,7 @@ function ManyAreas({
         }
       >
         <Title
-          title="Busy areas in Berlin"
+          title={PAGE_TITLE}
           line="Pick an hour to see where to drive."
           wide={wide}
         />
@@ -135,12 +165,81 @@ function ManyAreas({
           pins={rows}
           wide={wide}
         />
-        {best ? (
-          <AreaList slots={slots} selected={selected} />
-        ) : (
-          <Text>No areas found</Text>
-        )}
+        <AreaList slots={slots} selected={selected} wide={wide} />
       </Columns>
+    </>
+  );
+}
+
+// What to say when there are no rows. The search can still name real areas.
+function emptyTexts(query: string, known: readonly ZipCode[]) {
+  const [first] = known;
+  if (!first) {
+    return {
+      title: PAGE_TITLE,
+      line: query ? `Nothing matches "${query}".` : 'Nothing to show yet.',
+      message: 'No areas found',
+      tip: 'Try a district like Mitte, or a zip code.',
+    };
+  }
+  const oneArea = known.every(({ area }) => area === first.area);
+  // One zip code is named, as another one of the same area can have data.
+  const zip = known.length === 1 ? `${first.zip} ` : '';
+  return {
+    title: oneArea ? first.area : PAGE_TITLE,
+    line: oneArea ? `${zip}${first.city}` : `Areas for "${query}"`,
+    message: 'No data found',
+    tip: `We don't have data for ${oneArea ? `${zip}${first.area}` : 'these areas'} yet.`,
+  };
+}
+
+// No rows: either nothing matches the search, or we lack data for the area.
+function NoRows({
+  query,
+  known,
+  wide,
+  onShowAll,
+}: Readonly<{
+  query: string;
+  known: readonly ZipCode[];
+  wide: boolean;
+  onShowAll: () => void;
+}>) {
+  const { title, line, message, tip } = emptyTexts(query, known);
+  const card = (
+    <MessageCard
+      graphic={<LostMap />}
+      title={message}
+      text={tip}
+      action={{ label: 'Show all areas', onPress: onShowAll }}
+      className={wide ? 'min-h-0 flex-1' : ''}
+    />
+  );
+  const map = (
+    <MapCard
+      title="Our areas"
+      pick={{ name: 'Not enough information' }}
+      pins={[]}
+      wide={wide}
+    />
+  );
+  return (
+    <>
+      <Title title={title} line={line} wide={wide} />
+      {wide ? (
+        <Columns wide>
+          {map}
+          <>
+            <View className={headingHeight} />
+            {card}
+          </>
+        </Columns>
+      ) : (
+        <Columns wide={false}>
+          {card}
+          {map}
+        </Columns>
+      )}
     </>
   );
 }
@@ -165,18 +264,18 @@ export function ResultsScreen() {
   const { width } = useWindowDimensions();
   const router = useRouter();
   const params = useLocalSearchParams<{ q?: string | string[] }>();
-  const query = Array.isArray(params.q) ? params.q[0] : params.q;
+  const query = (Array.isArray(params.q) ? params.q[0] : params.q) ?? '';
   const [attempt, setAttempt] = useState(0);
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [startHour] = useState(() => new Date().getHours());
   const wide = width >= wideBreakpoint;
-  const key = `${attempt} ${query ?? ''}`;
+  const key = `${attempt} ${query}`;
 
   useEffect(() => {
     let active = true;
-    getBerlinRows(query).then(
-      (rows) => active && setAnswer({ key, rows }),
-      () => active && setAnswer({ key, rows: null }),
+    find(query).then(
+      (found) => active && setAnswer({ key, found }),
+      () => active && setAnswer({ key, found: null }),
     );
     return () => {
       active = false;
@@ -187,57 +286,90 @@ export function ResultsScreen() {
   if (answer?.key !== key) {
     body = (
       <View
-        className="items-center gap-3 py-10"
+        className={`items-center justify-center gap-6 py-10 ${wide ? 'flex-1' : 'min-h-96'}`}
         accessible
         accessibilityRole="progressbar"
       >
+        <Taxi />
+        <Text variant="subheading">Loading areas...</Text>
         <ActivityIndicator color={colors.secondary} />
-        <Text>Loading areas...</Text>
       </View>
     );
-  } else if (answer.rows === null) {
+  } else if (answer.found === null) {
     body = (
-      <View className="items-center gap-3 py-10">
-        <Text accessibilityRole="alert">Could not load the areas.</Text>
-        <Button
-          label="Try again"
-          accessibilityLabel="Try again"
-          onPress={() => setAttempt((n) => n + 1)}
+      <View className={wide ? 'flex-1 justify-center' : 'w-full'}>
+        <MessageCard
+          alert
+          graphic={<Taxi />}
+          title="Could not load the areas."
+          text="Check your connection and try again."
+          action={{
+            label: 'Try again',
+            onPress: () => setAttempt((n) => n + 1),
+          }}
+          className="max-w-2xl self-center"
         />
       </View>
+    );
+  } else if (answer.found.rows.length === 0) {
+    body = (
+      <NoRows
+        query={query}
+        known={answer.found.known}
+        wide={wide}
+        onShowAll={() => router.setParams({ q: undefined })}
+      />
     );
   } else {
     body = (
-      <Results key={key} rows={answer.rows} startHour={startHour} wide={wide} />
+      <Results
+        key={key}
+        rows={answer.found.rows}
+        startHour={startHour}
+        wide={wide}
+      />
     );
   }
 
+  const content = (
+    <>
+      <LinearGradient
+        colors={pageGradientColors}
+        style={StyleSheet.absoluteFill}
+      />
+      <View
+        className={`w-full max-w-6xl gap-6 self-center ${wide ? 'min-h-0 flex-1 px-6 pb-8 pt-7' : 'px-4 pb-8 pt-14'}`}
+      >
+        <ResultsHeader
+          key={query}
+          query={query}
+          onSearch={(text) => router.setParams({ q: text || undefined })}
+          onBack={() =>
+            router.canGoBack() ? router.back() : router.replace('/')
+          }
+          wide={wide}
+        />
+        <View className={wide ? 'min-h-0 flex-1 gap-6' : 'gap-6'}>{body}</View>
+      </View>
+    </>
+  );
+
+  // Wide: the window holds the page and only the list scrolls.
   return (
     <View className="w-full flex-1 bg-ivoryLight">
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="min-h-full"
-        keyboardShouldPersistTaps="handled"
-      >
-        <LinearGradient
-          colors={pageGradientColors}
-          style={StyleSheet.absoluteFill}
-        />
-        <View
-          className={`w-full max-w-6xl gap-6 self-center ${wide ? 'px-6 pb-12 pt-7' : 'px-4 pb-8 pt-14'}`}
-        >
-          <ResultsHeader
-            key={query}
-            query={query ?? ''}
-            onSearch={(text) => router.setParams({ q: text || undefined })}
-            onBack={() =>
-              router.canGoBack() ? router.back() : router.replace('/')
-            }
-            wide={wide}
-          />
-          {body}
+      {wide ? (
+        <View testID="results-page" className="min-h-[600px] flex-1">
+          {content}
         </View>
-      </ScrollView>
+      ) : (
+        <ScrollArea
+          className="flex-1"
+          contentContainerClassName="min-h-full"
+          keyboardShouldPersistTaps="handled"
+        >
+          {content}
+        </ScrollArea>
+      )}
     </View>
   );
 }

@@ -1,10 +1,10 @@
 import { Component, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 
 import type { BerlinRow } from '../services/dummyApi';
 import { colors, fontNames, mapTextSize } from '../theme/theme';
-import { mapPaths, mapSize } from './berlinMapPaths';
+import { mapMargin, mapPaths, mapSize } from './berlinMapPaths';
 import { busynessLabel, busynessLevels, pinColor } from './busyness';
 import { Text } from './Text';
 
@@ -25,6 +25,8 @@ type Pin = Pick<BerlinRow, 'zip' | 'events' | 'busyness'>;
 type Props = {
   /** The areas that get a pin. The others show as small dots. */
   pins: readonly Pin[];
+  /** Shrink the map to the height the parent leaves, keeping its ratio. */
+  fill?: boolean;
 };
 
 class MapBoundary extends Component<
@@ -49,12 +51,22 @@ class MapBoundary extends Component<
   }
 }
 
+const viewBox = `0 0 ${mapSize.width} ${mapSize.height}`;
+
+// The streets fill the whole space, also beside or above the part in the box.
 function Streets() {
   return (
-    <>
+    <Svg
+      viewBox={viewBox}
+      width="100%"
+      height="100%"
+      style={StyleSheet.absoluteFill}
+    >
       <Rect
-        width={mapSize.width}
-        height={mapSize.height}
+        x={-mapMargin.x}
+        y={-mapMargin.y}
+        width={mapSize.width + 2 * mapMargin.x}
+        height={mapSize.height + 2 * mapMargin.y}
         fill={colors.mapLand}
       />
       <Path d={mapPaths.parks} fill={colors.mapPark} />
@@ -69,7 +81,7 @@ function Streets() {
         <Path d={mapPaths.roads} strokeWidth={1.8} />
         <Path d={mapPaths.mainRoads} strokeWidth={2.6} />
       </G>
-    </>
+    </Svg>
   );
 }
 
@@ -165,53 +177,56 @@ function Legend() {
   );
 }
 
-export function BerlinMap({ pins }: Readonly<Props>) {
+export function BerlinMap({ pins, fill = false }: Readonly<Props>) {
   const places = Object.entries(PLACES).map(([zip, place]) => ({
     ...place,
     zip,
     pin: pins.find((pin) => pin.zip === zip),
   }));
   return (
-    <View testID="berlin-map" className="w-full">
+    <View
+      testID="berlin-map"
+      className={fill ? 'min-h-0 w-full flex-1' : 'w-full'}
+    >
       <MapBoundary>
         <View
-          className="w-full"
-          style={{ aspectRatio: mapSize.width / mapSize.height }}
-          accessible
-          accessibilityLabel="Map of Berlin"
-          accessibilityRole="image"
+          className={`overflow-hidden bg-mapLand ${fill ? 'min-h-48 flex-1 flex-row justify-center' : 'w-full'}`}
         >
-          <Svg
-            viewBox={`0 0 ${mapSize.width} ${mapSize.height}`}
-            width="100%"
-            height="100%"
+          <Streets />
+          <View
+            className={fill ? 'max-w-full' : 'w-full'}
+            style={{ aspectRatio: mapSize.width / mapSize.height }}
+            accessible
+            accessibilityLabel="Map of Berlin"
+            accessibilityRole="image"
           >
-            <Streets />
-            {places.map(({ zip, name, x, y, pin }) => (
-              <PlaceName
-                key={zip}
-                name={name}
-                x={x}
-                y={y + 14}
-                strong={!!pin}
-              />
-            ))}
-            {places.map(({ zip, x, y, pin }) =>
-              pin ? (
-                <PinMarker key={zip} pin={pin} x={x} y={y} />
-              ) : (
-                <Circle
+            <Svg viewBox={viewBox} width="100%" height="100%">
+              {places.map(({ zip, name, x, y, pin }) => (
+                <PlaceName
                   key={zip}
-                  cx={x}
-                  cy={y - 3}
-                  r={3.5}
-                  fill={colors.surface}
-                  stroke={colors.muted}
-                  strokeWidth={1.5}
+                  name={name}
+                  x={x}
+                  y={y + 14}
+                  strong={!!pin}
                 />
-              ),
-            )}
-          </Svg>
+              ))}
+              {places.map(({ zip, x, y, pin }) =>
+                pin ? (
+                  <PinMarker key={zip} pin={pin} x={x} y={y} />
+                ) : (
+                  <Circle
+                    key={zip}
+                    cx={x}
+                    cy={y - 3}
+                    r={3.5}
+                    fill={colors.surface}
+                    stroke={colors.muted}
+                    strokeWidth={1.5}
+                  />
+                ),
+              )}
+            </Svg>
+          </View>
         </View>
         <Legend />
       </MapBoundary>

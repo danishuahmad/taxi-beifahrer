@@ -2,17 +2,19 @@ import { View } from 'react-native';
 
 import type { BerlinRow } from '../services/dummyApi';
 import { BusyMeter } from './BusyMeter';
-import { Card } from './Card';
+import { ListCard } from './ListCard';
 import { eventsText, rangeText } from './slots';
 import { Text } from './Text';
 
+type Props = {
+  rows: readonly BerlinRow[];
+  wide?: boolean;
+};
+
 /** The next hours of a single area, in time order. */
-export function HourList({ rows }: Readonly<{ rows: readonly BerlinRow[] }>) {
+export function HourList({ rows, wide }: Readonly<Props>) {
   return (
-    <Card className="w-full">
-      <Text variant="title" accessibilityRole="header" className="pb-2">
-        Next 6 hours
-      </Text>
+    <ListCard title="Next 6 hours" wide={wide}>
       {rows.map((row, index) => (
         <View
           key={row.slot}
@@ -23,6 +25,6 @@ export function HourList({ rows }: Readonly<{ rows: readonly BerlinRow[] }>) {
           <BusyMeter level={row.busyness} />
         </View>
       ))}
-    </Card>
+    </ListCard>
   );
 }
