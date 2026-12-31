@@ -86,7 +86,7 @@ export function HomeScreen() {
         />
         <View
           testID="home-banner"
-          className={`w-full max-w-6xl self-center ${isWide ? 'flex-row items-center gap-12 px-10 py-20' : 'flex-col gap-8 px-6 pb-4 pt-16'}`}
+          className={`z-10 w-full max-w-6xl self-center ${isWide ? 'flex-row items-center gap-12 px-10 py-20' : 'flex-col gap-8 px-6 pb-4 pt-16'}`}
         >
           <View className={`gap-5 ${isWide ? 'flex-1' : 'w-full'}`}>
             <TaxiSign large />
@@ -100,69 +100,76 @@ export function HomeScreen() {
               Taxi Beifahrer shows you where demand is highest, right now.
             </Text>
           </View>
-          <Card className={`gap-3 shadow-2xl ${isWide ? 'w-2/5' : 'w-full'}`}>
-            <SearchField
-              label="Search a city or area"
-              value={text}
-              onChangeText={(next) => {
-                setText(next);
-                setChosen(null);
-                setOpen(true);
-              }}
-              onFocus={() => setOpen(true)}
-            />
-            {open ? (
-              <View className="rounded-2xl border-2 border-umber/10 bg-surface">
-                {status === 'loading' ? (
-                  <Text variant="small" className="p-4">
-                    Loading zip codes...
-                  </Text>
-                ) : null}
-                {status === 'error' ? (
-                  <View className="items-start gap-3 p-4">
-                    <Text variant="small">Could not load zip codes.</Text>
-                    <Button
-                      label="Try again"
-                      onPress={() => {
-                        setStatus('loading');
-                        load();
-                      }}
-                    />
-                  </View>
-                ) : null}
-                {status === 'ready' && matches.length === 0 ? (
-                  <Text variant="small" className="p-4">
-                    No zip codes found
-                  </Text>
-                ) : null}
-                {status === 'ready' && matches.length > 0 ? (
-                  <ScrollView
-                    className="max-h-64"
-                    nestedScrollEnabled
-                    keyboardShouldPersistTaps="handled"
-                  >
-                    {matches.map((option) => {
-                      const label = optionLabel(option);
-                      return (
-                        <Pressable
-                          key={option.zip}
-                          accessibilityRole="button"
-                          accessibilityLabel={label}
-                          onPress={() => {
-                            setText(label);
-                            setChosen(option);
-                            setOpen(false);
-                          }}
-                          className="min-h-12 justify-center px-4 py-3 active:bg-umber/5"
-                        >
-                          <Text>{label}</Text>
-                        </Pressable>
-                      );
-                    })}
-                  </ScrollView>
-                ) : null}
-              </View>
-            ) : null}
+          <Card
+            className={`z-20 gap-3 shadow-2xl ${isWide ? 'w-2/5' : 'w-full'}`}
+          >
+            <View testID="zip-search-wrapper" className="relative z-20">
+              <SearchField
+                label="Search a city or area"
+                value={text}
+                onChangeText={(next) => {
+                  setText(next);
+                  setChosen(null);
+                  setOpen(true);
+                }}
+                onFocus={() => setOpen(true)}
+              />
+              {open ? (
+                <View
+                  testID="zip-dropdown-panel"
+                  className="absolute left-0 right-0 top-full z-30 mt-1 rounded-2xl border-2 border-umber/10 bg-surface shadow-lg"
+                >
+                  {status === 'loading' ? (
+                    <Text variant="small" className="p-4">
+                      Loading zip codes...
+                    </Text>
+                  ) : null}
+                  {status === 'error' ? (
+                    <View className="items-start gap-3 p-4">
+                      <Text variant="small">Could not load zip codes.</Text>
+                      <Button
+                        label="Try again"
+                        onPress={() => {
+                          setStatus('loading');
+                          load();
+                        }}
+                      />
+                    </View>
+                  ) : null}
+                  {status === 'ready' && matches.length === 0 ? (
+                    <Text variant="small" className="p-4">
+                      No zip codes found
+                    </Text>
+                  ) : null}
+                  {status === 'ready' && matches.length > 0 ? (
+                    <ScrollView
+                      className="max-h-64"
+                      nestedScrollEnabled
+                      keyboardShouldPersistTaps="handled"
+                    >
+                      {matches.map((option) => {
+                        const label = optionLabel(option);
+                        return (
+                          <Pressable
+                            key={option.zip}
+                            accessibilityRole="button"
+                            accessibilityLabel={label}
+                            onPress={() => {
+                              setText(label);
+                              setChosen(option);
+                              setOpen(false);
+                            }}
+                            className="min-h-12 justify-center px-4 py-3 active:bg-umber/5"
+                          >
+                            <Text>{label}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </ScrollView>
+                  ) : null}
+                </View>
+              ) : null}
+            </View>
             <Button
               label="Search"
               accessibilityLabel="Search"
