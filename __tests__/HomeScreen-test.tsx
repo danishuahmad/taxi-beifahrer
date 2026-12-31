@@ -17,6 +17,9 @@ const SUBLINE = 'Taxi Beifahrer shows you where demand is highest, right now.';
 const PLACEHOLDER = 'Search a city or area';
 const FRIED_LABEL = '10243 - Friedrichshain Berlin';
 const LOAD_FAILED = 'Could not load zip codes.';
+const PANEL_ID = 'zip-dropdown-panel';
+const WRAPPER_ID = 'zip-search-wrapper';
+const NO_MATCH = 'No zip codes found';
 
 const source = fs.readFileSync(
   path.resolve(__dirname, '..', 'screens/HomeScreen.tsx'),
@@ -187,6 +190,211 @@ describe('<HomeScreen />', () => {
     }
   });
 
+  describe('zip dropdown overlay (#30)', () => {
+    type Host = {
+      props: { className?: string; testID?: string };
+      parent: Host | null;
+    };
+    const classes = (el: Host) => String(el.props.className ?? '').split(/\s+/);
+    const zIndexOf = (el: Host) => {
+      const m = /(?:^|\s)z-(\d+)(?:\s|$)/.exec(String(el.props.className));
+      return m ? Number(m[1]) : 0;
+    };
+    const expectOverlay = (panel: Host) => {
+      const c = classes(panel);
+      expect(c).toContain('absolute');
+      expect(c).toContain('top-full');
+      expect(c).not.toContain('relative');
+    };
+
+    test('AC1: the panel is absolutely positioned below the field in a relative wrapper', async () => {
+      setWidth(1000);
+      const { getByTestId, findByRole } = await render(<HomeScreen />);
+      await findByRole('button', { name: FRIED_LABEL });
+      const panel = getByTestId(PANEL_ID) as unknown as Host;
+      expectOverlay(panel);
+      expect(panel.parent).toBe(getByTestId(WRAPPER_ID));
+      expect(classes(getByTestId(WRAPPER_ID) as unknown as Host)).toContain(
+        'relative',
+      );
+    });
+
+    const cardHost = (el: Host) => {
+      let n: Host | null = el;
+      while (n && !classes(n).includes('rounded-3xl')) n = n.parent;
+      return n as Host;
+    };
+    const childOfCard = (el: Host, card: Host) => {
+      let n: Host = el;
+      while (n.parent && n.parent !== card) n = n.parent;
+      return n;
+    };
+
+    test('AC2: the search field and Search button are Card siblings with no panel between them', async () => {
+      setWidth(1000);
+      const { getByTestId, getByRole, findByRole } = await render(
+        <HomeScreen />,
+      );
+      await findByRole('button', { name: FRIED_LABEL });
+      const wrapper = getByTestId(WRAPPER_ID) as unknown as Host;
+      const panel = getByTestId(PANEL_ID) as unknown as Host;
+      const button = getByRole('button', { name: 'Search' }) as unknown as Host;
+      const card = cardHost(wrapper);
+      expect(card).toBeTruthy();
+      const wrapperSlot = childOfCard(wrapper, card);
+      expect(childOfCard(button, card)).not.toBe(wrapperSlot);
+      expect(childOfCard(panel, card)).toBe(wrapperSlot);
+      expect(panel.parent).toBe(wrapper);
+    });
+
+    test('AC2: the Card structure is the same when the list is open and closed', async () => {
+      setWidth(1000);
+      const { getByTestId, getByRole, findByRole } = await render(
+        <HomeScreen />,
+      );
+      const option = await findByRole('button', { name: FRIED_LABEL });
+      const shape = () => {
+        const wrapper = getByTestId(WRAPPER_ID) as unknown as Host;
+        const card = cardHost(wrapper);
+        const button = getByRole('button', {
+          name: 'Search',
+        }) as unknown as Host;
+        return [
+          cardHost(button) === card,
+          childOfCard(wrapper, card) !== childOfCard(button, card),
+        ];
+      };
+      const open = shape();
+      await fireEvent.press(option);
+      expect(shape()).toEqual(open);
+    });
+
+    test('AC3: wrapper stays and the panel stays absolute from many options to few, none, and back', async () => {
+      setWidth(1000);
+      const { getByTestId, findByRole, getByPlaceholderText, getByText } =
+        await render(<HomeScreen />);
+      await findByRole('button', { name: FRIED_LABEL });
+      const wrapper = getByTestId(WRAPPER_ID);
+      const wrapperClass = String(wrapper.props.className);
+      const input = getByPlaceholderText(PLACEHOLDER);
+      for (const typed of ['', '102', 'zzzz', '']) {
+        await fireEvent.changeText(input, typed);
+        expect(getByTestId(WRAPPER_ID)).toBe(wrapper);
+        expect(String(wrapper.props.className)).toBe(wrapperClass);
+        expectOverlay(getByTestId(PANEL_ID) as unknown as Host);
+        if (typed === 'zzzz') expect(getByText(NO_MATCH)).toBeTruthy();
+      }
+    });
+
+    test('AC4: loading shows in the overlay panel', async () => {
+      setWidth(1000);
+      const { getByTestId, getByText, findByRole } = await render(
+        <HomeScreen />,
+      );
+      const text = getByText('Loading zip codes...') as unknown as Host;
+      const panel = getByTestId(PANEL_ID) as unknown as Host;
+      let n: Host | null = text;
+      while (n && n !== panel) n = n.parent;
+      expect(n).toBe(panel);
+      expectOverlay(panel);
+      await findByRole('button', { name: FRIED_LABEL });
+    });
+
+    test('AC4: failed load and Try again show in the overlay panel', async () => {
+      setWidth(1000);
+      jest
+        .spyOn(dummyApi, 'getBerlinZipCodes')
+        .mockRejectedValue(new Error('boom'));
+      const { getByTestId, findByText, getByRole } = await render(
+        <HomeScreen />,
+      );
+      const msg = (await findByText(LOAD_FAILED)) as unknown as Host;
+      const panel = getByTestId(PANEL_ID) as unknown as Host;
+      for (const start of [
+        msg,
+        getByRole('button', { name: 'Try again' }) as unknown as Host,
+      ]) {
+        let n: Host | null = start;
+        while (n && n !== panel) n = n.parent;
+        expect(n).toBe(panel);
+      }
+      expectOverlay(panel);
+    });
+
+    test('AC4: empty result shows No zip codes found in the overlay panel', async () => {
+      setWidth(1000);
+      const { getByTestId, findByRole, getByPlaceholderText, getByText } =
+        await render(<HomeScreen />);
+      await findByRole('button', { name: FRIED_LABEL });
+      await fireEvent.changeText(getByPlaceholderText(PLACEHOLDER), 'zzzz');
+      const panel = getByTestId(PANEL_ID) as unknown as Host;
+      let n: Host | null = getByText(NO_MATCH) as unknown as Host;
+      while (n && n !== panel) n = n.parent;
+      expect(n).toBe(panel);
+      expectOverlay(panel);
+    });
+
+    test('AC5: the panel stacks above the wrapper, Card, banner and Search button; nothing clips it', async () => {
+      setWidth(1000);
+      const { getByTestId, findByRole } = await render(<HomeScreen />);
+      await findByRole('button', { name: FRIED_LABEL });
+      const panel = getByTestId(PANEL_ID) as unknown as Host;
+      const wrapper = getByTestId(WRAPPER_ID) as unknown as Host;
+      expect(zIndexOf(panel)).toBeGreaterThan(zIndexOf(wrapper));
+      expect(zIndexOf(panel)).toBeGreaterThan(0);
+      // The wrapper is later in the stacking order than the Search button (no z-index).
+      const searchButton = (await findByRole('button', {
+        name: 'Search',
+      })) as unknown as Host;
+      expect(zIndexOf(wrapper)).toBeGreaterThan(zIndexOf(searchButton));
+      // The Card (wrapper's parent) and the banner stack above later siblings.
+      const card = wrapper.parent as Host;
+      expect(zIndexOf(card)).toBeGreaterThan(0);
+      // No ancestor of the panel clips it.
+      for (let n: Host | null = panel; n; n = n.parent) {
+        expect(classes(n)).not.toContain('overflow-hidden');
+        const style = ReactNative.StyleSheet.flatten(
+          (n.props as { style?: unknown }).style as never,
+        ) as { overflow?: string } | undefined;
+        expect(style?.overflow).not.toBe('hidden');
+      }
+    });
+
+    test('AC5: the Skyline is not given a stacking order above the panel', () => {
+      expect(source).not.toMatch(/<Skyline[^>]*z-/);
+    });
+
+    test('AC6: options are pressable inside the overlay; choosing fills the field and closes the list', async () => {
+      setWidth(1000);
+      const { getByTestId, findByRole, getByPlaceholderText, queryByTestId } =
+        await render(<HomeScreen />);
+      const option = await findByRole('button', { name: FRIED_LABEL });
+      let n: Host | null = option as unknown as Host;
+      const panel = getByTestId(PANEL_ID) as unknown as Host;
+      while (n && n !== panel) n = n.parent;
+      expect(n).toBe(panel);
+      await fireEvent.press(option);
+      expect(getByPlaceholderText(PLACEHOLDER).props.value).toBe(FRIED_LABEL);
+      expect(queryByTestId(PANEL_ID)).toBeNull();
+    });
+
+    test('AC6: Search opens /results?q=<zip> after choosing', async () => {
+      setWidth(1000);
+      const { getByRole, findByRole } = await render(<HomeScreen />);
+      await fireEvent.press(await findByRole('button', { name: FRIED_LABEL }));
+      await fireEvent.press(getByRole('button', { name: 'Search' }));
+      expect(mockPush).toHaveBeenCalledWith('/results?q=10243');
+    });
+
+    test('AC8: the source adds no hex colours or inline font size, spacing or radius', () => {
+      expect(source).not.toMatch(/#[0-9A-Fa-f]{3,8}\b/);
+      expect(source).not.toMatch(/fontSize\s*:/);
+      expect(source).not.toMatch(
+        /\b(padding|margin|gap|borderRadius)\w*\s*:\s*\d/,
+      );
+    });
+  });
+
   describe('zip dropdown', () => {
     const FRIED = FRIED_LABEL;
 
@@ -331,7 +539,7 @@ describe('<HomeScreen />', () => {
         await render(<HomeScreen />);
       await findByRole('button', { name: FRIED });
       await fireEvent.changeText(getByPlaceholderText(PLACEHOLDER), 'zzzz');
-      expect(getByText('No zip codes found')).toBeTruthy();
+      expect(getByText(NO_MATCH)).toBeTruthy();
       expect(getByRole('button', { name: 'Search' })).toBeDisabled();
     });
   });
