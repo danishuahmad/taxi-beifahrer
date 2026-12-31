@@ -135,10 +135,12 @@ const FAR = ['h-28', 'h-36', 'h-32', 'h-40', 'h-28', 'h-36', 'h-32', 'h-36'];
 // gabled houses and the Brandenburg Gate. An illustration, so screen readers
 // skip it.
 // With deadEnd, the taxi stops before a dead-end sign that says 404.
+// With hideTaxi, the street is empty, for a taxi that is drawn on top.
 export function Skyline({
   wide,
   deadEnd = false,
-}: Readonly<{ wide: boolean; deadEnd?: boolean }>) {
+  hideTaxi = false,
+}: Readonly<{ wide: boolean; deadEnd?: boolean; hideTaxi?: boolean }>) {
   const far = wide ? FAR : FAR.slice(0, 4);
   return (
     <View
@@ -202,9 +204,11 @@ export function Skyline({
           </View>
         </>
       ) : (
-        <View className={`absolute bottom-4 ${wide ? 'left-1/3' : 'left-8'}`}>
-          <Taxi />
-        </View>
+        !hideTaxi && (
+          <View className={`absolute bottom-4 ${wide ? 'left-1/3' : 'left-8'}`}>
+            <Taxi />
+          </View>
+        )
       )}
     </View>
   );
