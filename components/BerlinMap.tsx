@@ -1,10 +1,10 @@
 import { Component, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 
 import type { BerlinRow } from '../services/dummyApi';
 import { colors, fontNames, mapTextSize } from '../theme/theme';
-import { mapPaths, mapSize } from './berlinMapPaths';
+import { mapMargin, mapPaths, mapSize } from './berlinMapPaths';
 import { busynessLabel, busynessLevels, pinColor } from './busyness';
 import { Text } from './Text';
 
@@ -51,12 +51,22 @@ class MapBoundary extends Component<
   }
 }
 
+const viewBox = `0 0 ${mapSize.width} ${mapSize.height}`;
+
+// The streets fill the whole space, also beside or above the part in the box.
 function Streets() {
   return (
-    <>
+    <Svg
+      viewBox={viewBox}
+      width="100%"
+      height="100%"
+      style={StyleSheet.absoluteFill}
+    >
       <Rect
-        width={mapSize.width}
-        height={mapSize.height}
+        x={-mapMargin.x}
+        y={-mapMargin.y}
+        width={mapSize.width + 2 * mapMargin.x}
+        height={mapSize.height + 2 * mapMargin.y}
         fill={colors.mapLand}
       />
       <Path d={mapPaths.parks} fill={colors.mapPark} />
@@ -71,7 +81,7 @@ function Streets() {
         <Path d={mapPaths.roads} strokeWidth={1.8} />
         <Path d={mapPaths.mainRoads} strokeWidth={2.6} />
       </G>
-    </>
+    </Svg>
   );
 }
 
@@ -180,10 +190,9 @@ export function BerlinMap({ pins, fill = false }: Readonly<Props>) {
     >
       <MapBoundary>
         <View
-          className={
-            fill ? 'min-h-48 flex-1 flex-row justify-center' : 'w-full'
-          }
+          className={`overflow-hidden bg-mapLand ${fill ? 'min-h-48 flex-1 flex-row justify-center' : 'w-full'}`}
         >
+          <Streets />
           <View
             className={fill ? 'max-w-full' : 'w-full'}
             style={{ aspectRatio: mapSize.width / mapSize.height }}
@@ -191,12 +200,7 @@ export function BerlinMap({ pins, fill = false }: Readonly<Props>) {
             accessibilityLabel="Map of Berlin"
             accessibilityRole="image"
           >
-            <Svg
-              viewBox={`0 0 ${mapSize.width} ${mapSize.height}`}
-              width="100%"
-              height="100%"
-            >
-              <Streets />
+            <Svg viewBox={viewBox} width="100%" height="100%">
               {places.map(({ zip, name, x, y, pin }) => (
                 <PlaceName
                   key={zip}

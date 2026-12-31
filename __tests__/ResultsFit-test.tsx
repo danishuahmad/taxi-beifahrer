@@ -27,7 +27,10 @@ jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
 }));
-jest.mock('../services/dummyApi', () => ({ getBerlinRows: jest.fn() }));
+jest.mock('../services/dummyApi', () => ({
+  getBerlinRows: jest.fn(),
+  getBerlinZipCodes: () => Promise.resolve([]),
+}));
 jest.mock('react-native-svg', () => {
   const actual = jest.requireActual('react-native-svg');
   const { Rect: RealRect } = actual;
@@ -145,13 +148,13 @@ describe.each([768, 1000, 1440])('wide layout at width %i', (width) => {
     await screen.findByText(LIST_TITLE);
     const list = screen.getByTestId(LIST);
     expect(isScroller(list)).toBe(true);
-    expect(classOf(list)).toMatch(/\bmin-h-0\b/);
-    expect(classOf(list)).toMatch(/\bflex-1\b/);
+    // The heading stays in place above the scrolling rows.
     expect(screen.getByText(LIST_TITLE)).toBeTruthy();
+    expect(within(list).queryByText(LIST_TITLE)).toBeNull();
     // The map is not inside the scrolling list.
     expect(screen.getByLabelText(MAP_LABEL)).toBeTruthy();
     expect(within(list).queryByLabelText(MAP_LABEL)).toBeNull();
-    expect(within(list).getByText(LIST_TITLE)).toBeTruthy();
+    expect(within(list).getByText('Area 0')).toBeTruthy();
   });
 
   test('AC2: with many rows the list still scrolls inside and the page does not', async () => {

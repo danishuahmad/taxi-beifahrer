@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 
 import { ResultsScreen } from '../screens/ResultsScreen';
-import { getBerlinRows } from '../services/dummyApi';
+import { getBerlinRows, getBerlinZipCodes } from '../services/dummyApi';
 
 const mockParams: { q?: string | string[] } = {};
 const mockRouter = {
@@ -18,7 +18,10 @@ jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
 }));
-jest.mock('../services/dummyApi', () => ({ getBerlinRows: jest.fn() }));
+jest.mock('../services/dummyApi', () => ({
+  getBerlinRows: jest.fn(),
+  getBerlinZipCodes: jest.fn(),
+}));
 
 const HAUPTBAHNHOF = 'Berlin Hauptbahnhof';
 const MAP_LABEL = 'Map of Berlin';
@@ -27,6 +30,7 @@ const LIST_TITLE = 'Busiest first';
 const LOADING = 'Loading areas...';
 
 const mockGet = jest.mocked(getBerlinRows);
+const mockZips = jest.mocked(getBerlinZipCodes);
 
 const source = fs.readFileSync(
   path.resolve(__dirname, '..', 'screens/ResultsScreen.tsx'),
@@ -71,6 +75,13 @@ beforeEach(() => {
   delete mockParams.q;
   jest.spyOn(Date.prototype, 'getHours').mockReturnValue(10);
   mockGet.mockImplementation((q) => Promise.resolve(fixedRows(q)));
+  mockZips.mockImplementation(() =>
+    Promise.resolve([
+      { zip: '13581', area: 'Spandau', city: 'Berlin' },
+      { zip: '13583', area: 'Spandau', city: 'Berlin' },
+      { zip: '14129', area: 'Nikolassee', city: 'Berlin' },
+    ]),
+  );
   setWidth(1000);
 });
 
@@ -244,6 +255,51 @@ describe('<ResultsScreen />', () => {
     expect(screen.getByLabelText(MAP_LABEL)).toBeTruthy();
     expect(screen.queryAllByTestId(/^pin-/)).toHaveLength(0);
     expect(screen.queryByText(LIST_TITLE)).toBeNull();
+  });
+
+  test('no match names the search and offers all areas again', async () => {
+    mockParams.q = 'zzzz-nothing';
+    await render(<ResultsScreen />);
+    expect(
+      await screen.findByText('Nothing matches "zzzz-nothing".'),
+    ).toBeTruthy();
+    expect(screen.getByText('Not enough information')).toBeTruthy();
+    expect(screen.queryByText(BEST_PICK)).toBeNull();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Show all areas' }),
+    );
+    expect(mockRouter.setParams).toHaveBeenCalledWith({ q: undefined });
+  });
+
+  test.each([
+    ['14129', 'Nikolassee', '14129 Berlin', '14129 Nikolassee'],
+    ['spandau', 'Spandau', 'Berlin', 'Spandau'],
+    ['1', 'Busy areas in Berlin', 'Areas for "1"', 'these areas'],
+  ])(
+    'a real area without data says so (search: %s)',
+    async (query, title, line, name) => {
+      mockParams.q = query;
+      mockGet.mockResolvedValue([]);
+      await render(<ResultsScreen />);
+      expect(await screen.findByText('No data found')).toBeTruthy();
+      expect(screen.getByRole('header', { name: title })).toBeTruthy();
+      expect(screen.getByText(line)).toBeTruthy();
+      expect(
+        screen.getByText(`We don't have data for ${name} yet.`),
+      ).toBeTruthy();
+      expect(screen.queryByText('No areas found')).toBeNull();
+      expect(screen.queryByText(/Nothing matches/)).toBeNull();
+      expect(screen.queryByText(BEST_PICK)).toBeNull();
+    },
+  );
+
+  test('if the zip codes fail to load, it offers to try again', async () => {
+    mockParams.q = '14129';
+    mockZips.mockRejectedValue(new Error('network'));
+    await render(<ResultsScreen />);
+    expect(
+      await screen.findByRole('button', { name: 'Try again' }),
+    ).toBeTruthy();
   });
 
   test('AC15: no hex colours or inline font size, spacing or radius values', () => {

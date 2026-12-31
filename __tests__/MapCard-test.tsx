@@ -20,6 +20,13 @@ test.each([true, false])(
   },
 );
 
+test('advice can be a name alone', async () => {
+  const pick = { name: 'Not enough information' };
+  await render(<MapCard title="Map" pick={pick} pins={[]} wide />);
+  expect(screen.getByText('Not enough information')).toBeTruthy();
+  expect(screen.queryByText(/event/)).toBeNull();
+});
+
 test('without advice, only the title and the map are shown', async () => {
   await render(<MapCard title="18:00 to 19:00" pins={[]} wide={false} />);
   expect(screen.queryByText(/event/)).toBeNull();
