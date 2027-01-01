@@ -6,12 +6,16 @@ import { Text } from '../components/Text';
 
 const sections = [
   {
-    title: 'No account, no tracking',
-    text: 'Taxi Beifahrer has no account and does not track you.',
+    title: 'No account',
+    text: 'Taxi Beifahrer has no account.',
+  },
+  {
+    title: 'Analytics',
+    text: 'If you accept, Google Analytics measures which pages you visit. If you decline, no analytics load.',
   },
   {
     title: 'What is stored',
-    text: 'Only your cookie choice is stored on your device.',
+    text: 'Your cookie choice is stored on your device. If you accept, Google Analytics may also store data on your device.',
   },
   {
     title: 'What is not sent',

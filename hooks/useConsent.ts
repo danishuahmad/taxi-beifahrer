@@ -5,6 +5,11 @@ export type Consent = 'accepted' | 'declined';
 
 const STORAGE_KEY = 'cookie-consent';
 
+type Listener = (value: Consent) => void;
+
+// Lets every useConsent user see a choice made elsewhere in the same session.
+const listeners = new Set<Listener>();
+
 function parse(value: string | null): Consent | null {
   return value === 'accepted' || value === 'declined' ? value : null;
 }
@@ -34,9 +39,17 @@ export function useConsent() {
     };
   }, [isWeb]);
 
+  useEffect(() => {
+    listeners.add(setConsent);
+    return () => {
+      listeners.delete(setConsent);
+    };
+  }, []);
+
   const choose = useCallback(
     (value: Consent) => {
       setConsent(value);
+      listeners.forEach((listener) => listener(value));
       if (!isWeb) return;
       try {
         window.localStorage.setItem(STORAGE_KEY, value);

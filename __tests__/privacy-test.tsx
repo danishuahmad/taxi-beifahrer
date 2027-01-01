@@ -21,17 +21,28 @@ describe('app/privacy.tsx', () => {
     expect(screen.getByRole('header', { name: 'Privacy policy' })).toBeTruthy();
   });
 
-  test('AC9: states there is no tracking', async () => {
+  test('AC10: no longer says there is no tracking', async () => {
     await open();
-    expect(screen.getByText(/does not track you/i)).toBeTruthy();
-    expect(
-      screen.getByRole('header', { name: 'No account, no tracking' }),
-    ).toBeTruthy();
+    expect(screen.queryByText(/does not track you/i)).toBeNull();
+    expect(screen.queryByText(/no tracking/i)).toBeNull();
+    expect(screen.getByRole('header', { name: 'No account' })).toBeTruthy();
   });
 
-  test('AC9: states that only the consent choice is stored', async () => {
+  test('AC10: says analytics load only after acceptance and declining means none', async () => {
     await open();
-    expect(screen.getByText(/only your cookie choice is stored/i)).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Analytics' })).toBeTruthy();
+    expect(
+      screen.getByText(/if you accept, google analytics measures/i),
+    ).toBeTruthy();
+    expect(screen.getByText(/if you decline, no analytics load/i)).toBeTruthy();
+  });
+
+  test('AC10: states the cookie choice is stored and analytics data only after acceptance', async () => {
+    await open();
+    expect(screen.getByText(/your cookie choice is stored/i)).toBeTruthy();
+    expect(
+      screen.getByText(/if you accept, google analytics may also store/i),
+    ).toBeTruthy();
   });
 
   test('AC9: states search input and location are not sent anywhere', async () => {
