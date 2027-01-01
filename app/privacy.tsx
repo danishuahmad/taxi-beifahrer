@@ -7,7 +7,7 @@ import { Text } from '../components/Text';
 const sections = [
   {
     title: 'No account',
-    text: 'Taxi Beifahrer has no account.',
+    text: 'Next Fare has no account.',
   },
   {
     title: 'Analytics',
@@ -20,10 +20,6 @@ const sections = [
   {
     title: 'What is not sent',
     text: 'The search input and your location are not sent anywhere.',
-  },
-  {
-    title: 'Operator',
-    text: 'Operator: [Operator name]. Contact: [Contact address].',
   },
 ];
 
@@ -45,6 +41,15 @@ export default function Privacy() {
             <Text>{section.text}</Text>
           </View>
         ))}
+        <View className="gap-2">
+          <Text variant="title" accessibilityRole="header">
+            Operator
+          </Text>
+          <Text>Operator: IT Bright.</Text>
+          <Link href="/impressum" accessibilityRole="link">
+            <Text className="underline">Impressum</Text>
+          </Link>
+        </View>
         <Link href="/" accessibilityRole="link">
           <Text className="underline">Back to home</Text>
         </Link>

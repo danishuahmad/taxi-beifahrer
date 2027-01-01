@@ -50,10 +50,25 @@ describe('app/privacy.tsx', () => {
     expect(screen.getByText(/location are not sent anywhere/i)).toBeTruthy();
   });
 
-  test('AC9: shows operator name and contact placeholders', async () => {
+  // Changed by #43 AC7: the operator placeholders are replaced by IT Bright.
+  test('AC7: the operator section names IT Bright and has no placeholders', async () => {
     await open();
-    expect(screen.getByText(/\[Operator name\]/)).toBeTruthy();
-    expect(screen.getByText(/\[Contact address\]/)).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Operator' })).toBeTruthy();
+    expect(screen.getByText(/IT Bright/)).toBeTruthy();
+    expect(screen.queryByText(/\[Operator name\]/)).toBeNull();
+    expect(screen.queryByText(/\[Contact address\]/)).toBeNull();
+  });
+
+  test('AC7: the privacy text says Next Fare and never Taxi Beifahrer', async () => {
+    await open();
+    expect(screen.getByText(/Next Fare has no account/)).toBeTruthy();
+    expect(screen.queryByText(/Taxi Beifahrer/i)).toBeNull();
+  });
+
+  test('AC7: the Impressum link goes to /impressum', async () => {
+    await open();
+    await fireEvent.press(screen.getByRole('link', { name: 'Impressum' }));
+    expect(screen).toHavePathname('/impressum');
   });
 
   test('AC10: has a link back to the home page that navigates to /', async () => {

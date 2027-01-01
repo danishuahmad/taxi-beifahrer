@@ -39,7 +39,7 @@ The issue workflows only start once their files are on main. For an issue that w
 
 > **Title:** Show a tagline under the app name
 >
-> Under "Taxi Beifahrer" on the start screen, show the text "Know where to drive next" in a smaller size than the app name. Nothing else changes.
+> Under "Next Fare" on the start screen, show the text "Know where to drive next" in a smaller size than the app name. Nothing else changes.
 
 Expected: a spec with a todo checklist and `spec-ready`. Tick the todos and add `approved`. A pull request opens, CI runs on it, and you're asked for a review.
 

@@ -13,7 +13,7 @@ jest.mock('expo-router', () => ({
 }));
 
 const HEADING = 'Find the most profitable areas for your next fare';
-const SUBLINE = 'Taxi Beifahrer shows you where demand is highest, right now.';
+const SUBLINE = 'Next Fare shows you where demand is highest, right now.';
 const PLACEHOLDER = 'Search a city or area';
 const FRIED_LABEL = '10243 - Friedrichshain Berlin';
 const LOAD_FAILED = 'Could not load zip codes.';
@@ -119,6 +119,31 @@ describe('<HomeScreen />', () => {
     await fireEvent.press(getByRole('link', { name: 'Privacy policy' }));
     expect(mockPush).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith('/privacy');
+  });
+
+  test('AC5 (#43): the Impressum link opens /impressum', async () => {
+    setWidth(1000);
+    const { getByRole } = await render(<HomeScreen />);
+    await fireEvent.press(getByRole('link', { name: 'Impressum' }));
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith('/impressum');
+  });
+
+  test('AC5 (#43): the Impressum link sits beside the Privacy policy link', async () => {
+    setWidth(1000);
+    const { getByRole } = await render(<HomeScreen />);
+    const privacy = getByRole('link', { name: 'Privacy policy' });
+    const impressum = getByRole('link', { name: 'Impressum' });
+    expect(impressum.parent).toBe(privacy.parent);
+  });
+
+  test('AC6 (#43): the sub-line says Next Fare and the old name is gone', async () => {
+    setWidth(1000);
+    const { getByText, queryByText } = await render(<HomeScreen />);
+    expect(
+      getByText('Next Fare shows you where demand is highest, right now.'),
+    ).toBeTruthy();
+    expect(queryByText(/Taxi Beifahrer/)).toBeNull();
   });
 
   test('AC7: pressing Search with free text typed does not navigate', async () => {
