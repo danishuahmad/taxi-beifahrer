@@ -141,7 +141,7 @@ describe('ConsentBanner', () => {
       { preventDefault: () => {}, button: 0 },
     );
     expect(
-      await screen.findByRole('header', { name: 'No account, no tracking' }),
+      await screen.findByRole('header', { name: 'No account' }),
     ).toBeTruthy();
     expect(screen).toHavePathname('/privacy');
   });
