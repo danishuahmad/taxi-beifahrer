@@ -1,14 +1,10 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AreaList } from '../components/AreaList';
+import { DrivingTaxi } from '../components/DrivingTaxi';
 import { HourList } from '../components/HourList';
 import { HourPicker } from '../components/HourPicker';
 import { LostMap } from '../components/LostMap';
@@ -16,6 +12,7 @@ import { headingHeight, MapCard } from '../components/MapCard';
 import { MessageCard } from '../components/MessageCard';
 import { ResultsHeader } from '../components/ResultsHeader';
 import { ScrollArea } from '../components/ScrollArea';
+import { Skyline } from '../components/Skyline';
 import {
   areaRows,
   busiest,
@@ -33,7 +30,7 @@ import {
   getBerlinZipCodes,
   type ZipCode,
 } from '../services/dummyApi';
-import { colors, pageGradientColors, wideBreakpoint } from '../theme/theme';
+import { pageGradientColors, wideBreakpoint } from '../theme/theme';
 
 // The answer to one request. While the key is not the current one, it is old.
 // Without rows, known holds the real areas that the search names.
@@ -286,13 +283,19 @@ export function ResultsScreen() {
   if (answer?.key !== key) {
     body = (
       <View
-        className={`items-center justify-center gap-6 py-10 ${wide ? 'flex-1' : 'min-h-96'}`}
+        className={`justify-between overflow-hidden ${wide ? 'flex-1' : 'min-h-96'}`}
         accessible
         accessibilityRole="progressbar"
       >
-        <Taxi />
-        <Text variant="subheading">Loading areas...</Text>
-        <ActivityIndicator color={colors.secondary} />
+        <View className="items-center py-10">
+          <Text variant="subheading">Loading areas...</Text>
+        </View>
+        <View>
+          <Skyline wide={wide} hideTaxi />
+          <View className="absolute inset-x-0 bottom-4">
+            <DrivingTaxi />
+          </View>
+        </View>
       </View>
     );
   } else if (answer.found === null) {

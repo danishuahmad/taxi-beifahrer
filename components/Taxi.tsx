@@ -1,19 +1,34 @@
-import { View } from 'react-native';
+import { Animated, View } from 'react-native';
 
 import { TaxiSign } from './TaxiSign';
 
-function Wheel() {
-  return (
+type Spin = Animated.AnimatedInterpolation<string>;
+
+// With spin, the wheel turns and a small mark on the tyre shows it.
+function Wheel({ spin }: Readonly<{ spin?: Spin }>) {
+  const wheel = (
     <View className="h-8 w-8 items-center justify-center rounded-full bg-secondary">
       <View className="h-5 w-5 items-center justify-center rounded-full bg-surface/80">
         <View className="h-2 w-2 rounded-full bg-secondary" />
       </View>
+      {spin ? (
+        <View className="absolute top-0.5 h-1 w-1 rounded-full bg-surface" />
+      ) : null}
     </View>
+  );
+  if (!spin) return wheel;
+  return (
+    <Animated.View
+      testID="taxi-wheel"
+      style={{ transform: [{ rotate: spin }] }}
+    >
+      {wheel}
+    </Animated.View>
   );
 }
 
 // An ivory German cab, seen from the side and facing right. Decoration only.
-export function Taxi() {
+export function Taxi({ spin }: Readonly<{ spin?: Spin }>) {
   return (
     <View aria-hidden className="w-48">
       <View className="ml-[64px]">
@@ -34,8 +49,8 @@ export function Taxi() {
         <View className="mb-2 h-1 w-full bg-secondary/70" />
       </View>
       <View className="-mt-5 w-full flex-row justify-between px-6">
-        <Wheel />
-        <Wheel />
+        <Wheel spin={spin} />
+        <Wheel spin={spin} />
       </View>
     </View>
   );

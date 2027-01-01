@@ -1,7 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 
 import { ResultsScreen } from '../screens/ResultsScreen';
@@ -28,6 +34,8 @@ const MAP_LABEL = 'Map of Berlin';
 const BEST_PICK = 'Best pick';
 const LIST_TITLE = 'Busiest first';
 const LOADING = 'Loading areas...';
+const TAXI_ID = 'driving-taxi';
+const STRIP_ID = 'driving-taxi-strip';
 
 const mockGet = jest.mocked(getBerlinRows);
 const mockZips = jest.mocked(getBerlinZipCodes);
@@ -212,6 +220,74 @@ describe('<ResultsScreen />', () => {
     await act(async () => release());
     await screen.findAllByText('Mitte');
     expect(screen.queryByText(LOADING)).toBeNull();
+  });
+
+  describe('loading animation', () => {
+    const HIDDEN = { includeHiddenElements: true };
+    const never = () => new Promise<never>(() => {});
+
+    test('AC1: loading shows the driving taxi, text and progressbar, no spinner', async () => {
+      mockGet.mockImplementation(never);
+      await render(<ResultsScreen />);
+      expect(screen.getByText(LOADING)).toBeTruthy();
+      expect(screen.getByRole('progressbar')).toBeTruthy();
+      expect(screen.getByTestId(TAXI_ID, HIDDEN)).toBeTruthy();
+      expect(JSON.stringify(screen.toJSON())).not.toContain(
+        'ActivityIndicator',
+      );
+    });
+
+    test('AC2: loading shows the skyline with only the one driving taxi', async () => {
+      mockGet.mockImplementation(never);
+      await render(<ResultsScreen />);
+      expect(screen.getByTestId('skyline', HIDDEN)).toBeTruthy();
+      const skyline = screen.getByTestId('skyline', HIDDEN);
+      const strip = screen.getByTestId(STRIP_ID, HIDDEN);
+      expect(within(skyline).queryAllByText('TAXI', HIDDEN)).toHaveLength(0);
+      expect(within(strip).getAllByText('TAXI', HIDDEN)).toHaveLength(1);
+    });
+
+    test('AC3: only the small strip is animated', async () => {
+      mockGet.mockImplementation(never);
+      await render(<ResultsScreen />);
+      expect(screen.getByTestId(STRIP_ID, HIDDEN)).toBeTruthy();
+      expect(screen.getAllByTestId(TAXI_ID, HIDDEN)).toHaveLength(1);
+      expect(screen.getAllByTestId('taxi-wheel', HIDDEN)).toHaveLength(2);
+    });
+
+    test('AC7: data replaces the animation and skyline with the results', async () => {
+      let release: () => void = () => {};
+      mockGet.mockImplementation(
+        (q) =>
+          new Promise((resolve) => {
+            release = () => resolve(fixedRows(q));
+          }),
+      );
+      await render(<ResultsScreen />);
+      expect(screen.getByTestId(TAXI_ID, HIDDEN)).toBeTruthy();
+      await act(async () => release());
+      await screen.findByText(BEST_PICK);
+      expect(screen.queryByTestId(TAXI_ID, HIDDEN)).toBeNull();
+      expect(screen.queryByTestId('skyline', HIDDEN)).toBeNull();
+      expect(screen.queryByRole('progressbar')).toBeNull();
+    });
+
+    test('AC7: a failure shows the error, then Try again shows the animation again', async () => {
+      mockGet.mockRejectedValueOnce(new Error('network'));
+      await render(<ResultsScreen />);
+      expect(await screen.findByText('Could not load the areas.')).toBeTruthy();
+      expect(screen.queryByTestId(TAXI_ID, HIDDEN)).toBeNull();
+      mockGet.mockImplementation(never);
+      await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+      expect(screen.getByText(LOADING)).toBeTruthy();
+      expect(screen.getByTestId(TAXI_ID, HIDDEN)).toBeTruthy();
+      expect(screen.queryByText('Could not load the areas.')).toBeNull();
+    });
+
+    test('AC9: ResultsScreen.tsx has no hex colours or inline font sizes', () => {
+      expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(source).not.toMatch(/fontSize/);
+    });
   });
 
   test('AC11: a failed load shows an error and "Try again", and no map', async () => {

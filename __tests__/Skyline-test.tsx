@@ -61,3 +61,35 @@ describe('deadEnd option', () => {
     expect(src).not.toMatch(/text-\[\d+/);
   });
 });
+
+describe('hideTaxi option', () => {
+  const taxis = () =>
+    screen.queryAllByText('TAXI', { includeHiddenElements: true });
+
+  test.each([true, false])(
+    'AC2: by default the street has one taxi (wide: %s)',
+    async (wide) => {
+      await render(<Skyline wide={wide} />);
+      expect(taxis()).toHaveLength(1);
+    },
+  );
+
+  test.each([true, false])(
+    'AC2: with hideTaxi the skyline shows and has no taxi (wide: %s)',
+    async (wide) => {
+      await render(<Skyline wide={wide} hideTaxi />);
+      expect(
+        screen.getByTestId('skyline', { includeHiddenElements: true }),
+      ).toBeTruthy();
+      expect(taxis()).toHaveLength(0);
+    },
+  );
+
+  test('AC10: deadEnd still shows its taxi and sign', async () => {
+    await render(<Skyline wide deadEnd />);
+    expect(taxis()).toHaveLength(1);
+    expect(
+      screen.getByTestId(SIGN, { includeHiddenElements: true }),
+    ).toBeTruthy();
+  });
+});
