@@ -113,6 +113,14 @@ describe('<HomeScreen />', () => {
     expect(mockPush).toHaveBeenCalledWith('/results?q=10243');
   });
 
+  test('AC12 (#41): the Privacy policy link opens /privacy', async () => {
+    setWidth(1000);
+    const { getByRole } = await render(<HomeScreen />);
+    await fireEvent.press(getByRole('link', { name: 'Privacy policy' }));
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith('/privacy');
+  });
+
   test('AC7: pressing Search with free text typed does not navigate', async () => {
     setWidth(1000);
     const { getByPlaceholderText, getByRole, findByRole } = await render(

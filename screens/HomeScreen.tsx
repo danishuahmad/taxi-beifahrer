@@ -182,6 +182,15 @@ export function HomeScreen() {
             />
           </Card>
         </View>
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => router.push('/privacy')}
+          className="z-10 min-h-12 items-center justify-center self-center px-6"
+        >
+          <Text variant="small" className="underline">
+            Privacy policy
+          </Text>
+        </Pressable>
         <Skyline wide={isWide} />
       </ScrollView>
     </View>
