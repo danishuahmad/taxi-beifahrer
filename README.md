@@ -1,4 +1,4 @@
-# Taxi Beifahrer
+# Next Fare
 
 An app that shows taxi drivers which areas are likely to be most profitable, based on events, news and busy restaurant areas. It runs on web, iPhone and Android from one codebase, built with Expo and TypeScript.
 

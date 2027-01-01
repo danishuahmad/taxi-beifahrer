@@ -97,7 +97,7 @@ export function HomeScreen() {
               Find the most profitable areas for your next fare
             </Text>
             <Text variant="lead">
-              Taxi Beifahrer shows you where demand is highest, right now.
+              Next Fare shows you where demand is highest, right now.
             </Text>
           </View>
           <Card
@@ -182,15 +182,26 @@ export function HomeScreen() {
             />
           </Card>
         </View>
-        <Pressable
-          accessibilityRole="link"
-          onPress={() => router.push('/privacy')}
-          className="z-10 min-h-12 items-center justify-center self-center px-6"
-        >
-          <Text variant="small" className="underline">
-            Privacy policy
-          </Text>
-        </Pressable>
+        <View className="z-10 flex-row items-center justify-center self-center">
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => router.push('/privacy')}
+            className="min-h-12 items-center justify-center px-6"
+          >
+            <Text variant="small" className="underline">
+              Privacy policy
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => router.push('/impressum')}
+            className="min-h-12 items-center justify-center px-6"
+          >
+            <Text variant="small" className="underline">
+              Impressum
+            </Text>
+          </Pressable>
+        </View>
         <Skyline wide={isWide} />
       </ScrollView>
     </View>

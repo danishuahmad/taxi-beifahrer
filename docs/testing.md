@@ -23,7 +23,7 @@ Good: checks what the person sees.
 test('shows the app name', async () => {
   const { getByText } = await render(<App />);
 
-  expect(getByText('Taxi Beifahrer')).toBeTruthy();
+  expect(getByText('Next Fare')).toBeTruthy();
 });
 ```
 
