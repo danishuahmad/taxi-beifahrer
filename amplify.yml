@@ -1,0 +1,17 @@
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - nvm install
+        - npm ci
+    build:
+      commands:
+        - npm run build
+        # Amplify may leave out folders named node_modules, and the fonts are exported into one.
+        - mv dist/assets/node_modules dist/assets/vendor
+        - find dist -type f \( -name '*.js' -o -name '*.css' -o -name '*.html' \) -exec perl -pi -e 's{assets/node_modules/}{assets/vendor/}g' {} +
+  artifacts:
+    baseDirectory: dist
+    files:
+      - '**/*'
