@@ -92,3 +92,12 @@ export const pageGradientColors = [
 
 // Window width in px from which the home screen lays out side by side.
 export const wideBreakpoint = 768;
+
+// Largest height in px of the open zip list (the same as Tailwind max-h-64).
+export const dropdownMaxHeight = 256;
+
+// Share of the window height the open zip list may take on wide windows.
+export const dropdownHeightShare = 0.3;
+
+// Window height in px below which the wide home screen scrolls as a whole.
+export const wideMinHeight = 600;

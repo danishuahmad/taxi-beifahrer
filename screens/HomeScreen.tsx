@@ -1,6 +1,12 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   Pressable,
   ScrollView,
@@ -17,17 +23,66 @@ import { TaxiSign } from '../components/TaxiSign';
 import { Text } from '../components/Text';
 import { getBerlinZipCodes, type ZipCode } from '../services/dummyApi';
 import {
+  dropdownHeightShare,
+  dropdownMaxHeight,
   gradientColors,
   gradientLocations,
   wideBreakpoint,
+  wideMinHeight,
 } from '../theme/theme';
 
 function optionLabel({ zip, area, city }: ZipCode) {
   return `${zip} - ${area} ${city}`;
 }
 
+const wideLayout = {
+  area: 'min-h-0 flex-1 justify-center',
+  banner: 'min-h-0 flex-row items-center gap-12 px-10 py-4',
+  hero: 'flex-1',
+  card: 'w-2/5',
+};
+const narrowLayout = {
+  area: '',
+  banner: 'flex-col gap-8 px-6 pb-4 pt-16',
+  hero: 'w-full',
+  card: 'w-full',
+};
+
+// Wide windows fill the window height without scrolling. Narrow ones scroll,
+// and so do wide windows shorter than wideMinHeight.
+function Shell({
+  isWide,
+  isShort,
+  children,
+}: Readonly<{ isWide: boolean; isShort: boolean; children: ReactNode }>) {
+  if (isWide && !isShort) {
+    return (
+      <View
+        testID="home-root"
+        className="w-full flex-1 justify-between bg-ivoryLight"
+      >
+        {children}
+      </View>
+    );
+  }
+  return (
+    <View testID="home-root" className="w-full flex-1 bg-ivoryLight">
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="min-h-full justify-between"
+        contentContainerStyle={
+          isWide ? { minHeight: wideMinHeight } : undefined
+        }
+        keyboardShouldPersistTaps="handled"
+      >
+        {children}
+      </ScrollView>
+    </View>
+  );
+}
+
 export function HomeScreen() {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const router = useRouter();
   const [text, setText] = useState('');
   const [chosen, setChosen] = useState<ZipCode | null>(null);
@@ -38,6 +93,11 @@ export function HomeScreen() {
   );
   const latestRequest = useRef(0);
   const isWide = width >= wideBreakpoint;
+  const layout = isWide ? wideLayout : narrowLayout;
+  // On wide windows the list also shrinks with the window height.
+  const listStyle = isWide
+    ? { maxHeight: Math.min(dropdownMaxHeight, height * dropdownHeightShare) }
+    : undefined;
 
   // Only the newest request may set the state.
   const load = useCallback(() => {
@@ -73,22 +133,18 @@ export function HomeScreen() {
   );
 
   return (
-    <View className="w-full flex-1 bg-ivoryLight">
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="min-h-full justify-between"
-        keyboardShouldPersistTaps="handled"
-      >
-        <LinearGradient
-          colors={gradientColors}
-          locations={gradientLocations}
-          style={StyleSheet.absoluteFill}
-        />
+    <Shell isWide={isWide} isShort={height < wideMinHeight}>
+      <LinearGradient
+        colors={gradientColors}
+        locations={gradientLocations}
+        style={StyleSheet.absoluteFill}
+      />
+      <View className={layout.area}>
         <View
           testID="home-banner"
-          className={`z-10 w-full max-w-6xl self-center ${isWide ? 'flex-row items-center gap-12 px-10 py-20' : 'flex-col gap-8 px-6 pb-4 pt-16'}`}
+          className={`z-10 w-full max-w-6xl self-center ${layout.banner}`}
         >
-          <View className={`gap-5 ${isWide ? 'flex-1' : 'w-full'}`}>
+          <View className={`gap-5 ${layout.hero}`}>
             <TaxiSign large />
             <Text
               variant={isWide ? 'heroWide' : 'hero'}
@@ -100,9 +156,7 @@ export function HomeScreen() {
               Taxi Beifahrer shows you where demand is highest, right now.
             </Text>
           </View>
-          <Card
-            className={`z-20 gap-3 shadow-2xl ${isWide ? 'w-2/5' : 'w-full'}`}
-          >
+          <Card className={`z-20 gap-3 shadow-2xl ${layout.card}`}>
             <View testID="zip-search-wrapper" className="relative z-20">
               <SearchField
                 label="Search a city or area"
@@ -144,6 +198,7 @@ export function HomeScreen() {
                   {status === 'ready' && matches.length > 0 ? (
                     <ScrollView
                       className="max-h-64"
+                      style={listStyle}
                       nestedScrollEnabled
                       keyboardShouldPersistTaps="handled"
                     >
@@ -182,17 +237,17 @@ export function HomeScreen() {
             />
           </Card>
         </View>
-        <Pressable
-          accessibilityRole="link"
-          onPress={() => router.push('/privacy')}
-          className="z-10 min-h-12 items-center justify-center self-center px-6"
-        >
-          <Text variant="small" className="underline">
-            Privacy policy
-          </Text>
-        </Pressable>
-        <Skyline wide={isWide} />
-      </ScrollView>
-    </View>
+      </View>
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => router.push('/privacy')}
+        className="z-10 min-h-12 items-center justify-center self-center px-6"
+      >
+        <Text variant="small" className="underline">
+          Privacy policy
+        </Text>
+      </Pressable>
+      <Skyline wide={isWide} />
+    </Shell>
   );
 }
